@@ -67,10 +67,29 @@ function setup() {
   ScriptApp.newTrigger('tick').timeBased().everyMinutes(10).create();
 
   log_('manager', 'INFO', 'Office opened. Hana stays off until you switch her on.');
-  Logger.log('\n\n✅ Setup done.\n\nYour data sheet: ' + ss2.getUrl() +
-    '\n\n🔑 Your dashboard key:  ' + p.getProperty('ACCESS_KEY') +
-    '\n\nNext: Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone),' +
-    '\nthen open your dashboard and paste the Web app URL and this key.\n');
+  var code = clockInCode_();
+  Logger.log('\n\n✅ Setup done.\n\nYour data sheet: ' + ss2.getUrl() + '\n\n' + (code
+    ? '🎫 Your clock-in code (paste it into the dashboard):\n\n' + code + '\n'
+    : 'Next: Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone),\nthen run  clockIn  to get your clock-in code.\n'));
+}
+
+/**
+ * ▶ Run this after deploying. It prints ONE code: copy it, paste it into the dashboard, done.
+ * (Keep it private: it is your password to the dashboard.)
+ */
+function clockIn() {
+  var code = clockInCode_();
+  if (code) Logger.log('\n\n🎫 Your clock-in code — copy this whole line and paste it into the dashboard:\n\n' + code + '\n');
+  else Logger.log('\n\n⚠️ Deploy first: Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).\n' +
+    'Then run clockIn again.\n\nOr paste these two into the dashboard together:\n  1) the Web app URL from the deploy window\n  2) your key: ' + props().getProperty('ACCESS_KEY') + '\n');
+}
+
+/** Web app URL + key in one line, or '' if the script isn't deployed yet. */
+function clockInCode_() {
+  var url = '';
+  try { url = ScriptApp.getService().getUrl() || ''; } catch (e) { }
+  if (!/\/exec$/.test(url)) return '';
+  return url + '#k=' + props().getProperty('ACCESS_KEY');
 }
 
 /** Prints your key again if you lost it. */
@@ -513,7 +532,7 @@ function connectTelegram_() {
   var last = msgs[msgs.length - 1];
   p.setProperty('TG_CHAT_ID', String(last.message.chat.id));
   p.setProperty('TG_OFFSET', String(r.result[r.result.length - 1].update_id + 1));
-  tg_('✈️ Yoru Shift connected! Commands: /report /pause /resume /newkey');
+  tg_('✈️ Yoru Shift connected! Commands: /report /pause /resume /link /newkey');
   return '✈️ Connected to Telegram!';
 }
 
@@ -529,8 +548,9 @@ function telegramPoll_() {
     if (cmd === '/report') tg_(report_());
     else if (cmd === '/pause') { BOTS.forEach(function (b) { if (b !== 'manager') setBot_(b, false); }); tg_('⏸️ Everyone is off duty. Rin keeps watch.'); }
     else if (cmd === '/resume') { BOTS.forEach(function (b) { setBot_(b, true); }); var s = settings(); s.paused_reason = ''; saveSettings_(s); tg_('▶️ Everyone is back on shift.'); }
-    else if (cmd === '/newkey') tg_('🔑 New dashboard key:\n' + resetKey() + '\n\nThe old key stops working now.');
-    else tg_('Commands: /report /pause /resume /newkey');
+    else if (cmd === '/newkey') { resetKey(); var c2 = clockInCode_(); tg_('🔑 New key made — the old one stops working now.\n\n🎫 Clock-in code:\n' + (c2 || props().getProperty('ACCESS_KEY'))); }
+    else if (cmd === '/link') { var c = clockInCode_(); tg_(c ? '🎫 Your clock-in code (paste it into the dashboard):\n' + c : '⚠️ Deploy the web app first, then try /link again.'); }
+    else tg_('Commands: /report /pause /resume /link /newkey');
   });
   p.setProperty('TG_OFFSET', String(r.result[r.result.length - 1].update_id + 1));
 }

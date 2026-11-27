@@ -22,20 +22,25 @@ About 15 minutes. Everything is free and runs in **your own** Google account. Yo
 4. Back in the editor, pick **`setup`** in the function dropdown and press **Run**.
    Google will ask for permissions (Gmail, Sheets, external requests). Click **Advanced → Go to Yoru Shift (unsafe) → Allow**.
    It says "unsafe" only because you wrote the app yourself and Google hasn't reviewed it.
-5. Open **Execution log**. Copy the **🔑 key** it printed. (Lost it? Run `showKey`.)
 
 ## 3. Deploy it as a web app (2 min)
 
 1. **Deploy → New deployment** → ⚙️ **Web app**.
 2. **Execute as: Me** · **Who has access: Anyone** → **Deploy**.
-3. Copy the **Web app URL** (ends in `/exec`).
 
 > "Anyone" only means the URL can be reached. Every request still needs your secret key.
 
-## 4. Clock in (1 min)
+## 4. Clock in (30 sec) 🎫
 
-Open your dashboard page, paste the **Web app URL** and your **key**, then press **Clock in**.
-The browser remembers them, so you only do this once per device.
+1. In the editor, pick **`clockIn`** in the function dropdown and press **Run**.
+2. The log prints your **clock-in code**, a single line. Copy it.
+3. Open your dashboard, paste it into the box and press **Clock in**. Done!
+
+Your browser remembers you, so you only do this once per device.
+
+- **Phone or another computer?** On the dashboard's ⚙️ desk tab, press **📋 Copy my link** and open that link on the other device. It clocks you in instantly. Keep it private, because it works like a password.
+- **Already connected Telegram?** Send `/link` to your bot to get the clock-in code there.
+- **clockIn says "Deploy first"** even after deploying? Paste the **Web app URL** from the deploy window and the **key** from the log into the box together. The dashboard picks both out.
 
 ## 5. Add your free API keys (5 min)
 
@@ -81,7 +86,7 @@ Look at the 🗂️ files tab first, and when the leads look right, click Hana's
 
 **Your data** is in a Google Sheet called *Yoru Shift — data* in your Drive (tabs: Leads, Approvals, Logs). You can edit it by hand.
 
-**Telegram commands:** `/report` `/pause` `/resume` `/newkey`
+**Telegram commands:** `/report` `/pause` `/resume` `/link` (clock-in code) `/newkey` (new key, old one stops working)
 
 ## Updating the backend later
 
@@ -90,7 +95,7 @@ The URL stays the same.
 
 ## Troubleshooting
 
-- **"Key not valid"**: run `showKey` in Apps Script, or send `/newkey` to your Telegram bot.
+- **"Key not valid"**: run `clockIn` in Apps Script for a fresh code, or send `/link` to your Telegram bot.
 - **"Could not reach that Web app URL"**: the deployment must be *Who has access: Anyone*, and the URL must end in `/exec`.
 - **Nothing happening**: check the **Logs** tab in the sheet, and *Triggers* (⏰) in Apps Script. Run `setup` again to recreate the 10-minute timer.
 - **Gmail limits**: a normal Gmail account can send about 100 emails a day in total, so keep `max_daily` well under that.

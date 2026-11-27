@@ -413,7 +413,9 @@ a{color:#7fe3ff}.mut{color:var(--mut2)}
         <label>Gemini key</label><input id="k_gem" type="password" placeholder="keep current">
         <label>YouTube key</label><input id="k_yt" type="password" placeholder="keep current">
         <label>Telegram bot token</label><input id="k_tg" type="password" placeholder="keep current">
-        <div class="row" style="margin-top:10px"><button class="btn" onclick="saveKeys()">🔑 Save</button><button class="btn" onclick="connectTg()">✈️ Connect</button></div></div>
+        <div class="row" style="margin-top:10px"><button class="btn" onclick="saveKeys()">🔑 Save</button><button class="btn" onclick="connectTg()">✈️ Connect</button></div>
+        <label style="margin-top:14px">📱 Other devices</label><p class="mut" style="font-size:12px;margin:2px 0 6px">A private link that clocks you in instantly. Don't post it publicly.</p>
+        <div class="row"><button class="btn" onclick="copyDeviceLink()">📋 Copy my link</button><button class="btn" onclick="clockOut()">🚪 Clock out</button></div></div>
       <div class="memo"><h3>🪪</h3>
         <label>Name</label><input data-s="sender_name"><label>Title</label><input data-s="sender_title">
         <label>Portfolio link</label><input data-s="portfolio_url">
@@ -456,9 +458,18 @@ async function call(fn,...args){
   try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:KEY,fn:fn,args:args}),credentials:'omit'});
     const j=await r.json();if(!j.ok){if(j.error==='Unauthorized')lockScreen('Key not valid. Run showKey() in your Apps Script, or send /newkey to your Telegram bot.');throw new Error(j.error)}return j.data}
   catch(e){toast('⚠️ '+e.message);if(!D&&(e instanceof TypeError||e instanceof SyntaxError))lockScreen('Could not reach that Web app URL. Check it, and make sure the deployment has "Who has access: Anyone".');throw e}}
-function lockScreen(msg){document.querySelector('main').innerHTML='<div class="memo" style="max-width:440px;margin:60px auto"><h3>🔑 Clock in</h3><p class="mut">'+(msg||'Paste the Web app URL from your Apps Script deployment and the key that setup() printed. New here? See SETUP.md in the repo.')+'</p><label>Web app URL</label><input id="apiIn" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(API)+'"><label>Key</label><input id="keyIn" type="password"><div style="margin-top:10px"><button class="btn" onclick="setKey()">Clock in</button></div></div>'}
-function setKey(){const a=$('apiIn').value.trim(),k=$('keyIn').value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(a)){toast('⚠️ That URL should start with https://script.google.com/');return}
-  API=a;KEY=k;try{localStorage.setItem('ys_api',API);localStorage.setItem('ys_key',KEY)}catch(e){}location.hash='';location.reload()}
+function lockScreen(msg){document.querySelector('main').innerHTML='<div class="memo" style="max-width:460px;margin:60px auto"><h3>🎫 Clock in</h3><p class="mut">'+(msg||'Paste your clock-in code. In Apps Script, run <b>clockIn</b> to get it (or send /link to your Telegram bot).')+'</p><textarea id="codeIn" rows="3" placeholder="https://script.google.com/macros/s/…/exec#k=…" style="width:100%" onkeydown="if(event.key===\'Enter\'){event.preventDefault();setKey()}"></textarea><div class="row" style="margin-top:10px"><button class="btn" onclick="setKey()">Clock in</button></div><p class="mut" style="font-size:12px;margin-top:10px">New here? Follow <a href="https://github.com/MAPrem07/yoru-shift-kit/blob/main/SETUP.md" target="_blank">SETUP.md</a>. The URL and key also work pasted together.</p></div>';setTimeout(()=>{const c=$('codeIn');if(c)c.focus()},50)}
+function parseCode(t){t=String(t||'').trim();const u=(t.match(/https:\/\/script\.google(?:usercontent)?\.com\/[^\s#?"']+/)||[])[0]||'';
+  const ki=t.replace(/https:\/\/script\.google(?:usercontent)?\.com\/[^\s#?"']+/g,' ');const k=(ki.match(/\b[a-f0-9]{32}\b/i)||[])[0]||'';
+  const a=(t.match(/[#&?]api=([^&\s]+)/)||[])[1];return{api:a?decodeURIComponent(a):u,key:k.toLowerCase()}}
+function setKey(){const c=parseCode($('codeIn').value);
+  if(!c.api){toast('⚠️ No Web app URL found — it starts with https://script.google.com/');return}
+  if(!/\/exec$/.test(c.api)){toast('⚠️ Use the Web app URL that ends in /exec');return}
+  if(!c.key){toast('⚠️ No key found — run clockIn in Apps Script to get the full code');return}
+  API=c.api;KEY=c.key;try{localStorage.setItem('ys_api',API);localStorage.setItem('ys_key',KEY)}catch(e){}location.hash='';location.reload()}
+function deviceLink(){return location.origin+location.pathname+'#api='+encodeURIComponent(API)+'&k='+KEY}
+async function copyDeviceLink(){const l=deviceLink();try{await navigator.clipboard.writeText(l);toast('📋 Link copied — open it on your phone or laptop')}catch(e){prompt('Copy this link:',l)}}
+function clockOut(){if(!confirm('Clock out on this device? You will need your clock-in code again.'))return;try{localStorage.removeItem('ys_api');localStorage.removeItem('ys_key')}catch(e){}location.reload()}
 
 /* ================= characters & anime workspaces ================= */
 const IK='#111';

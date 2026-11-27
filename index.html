@@ -360,6 +360,62 @@ a{color:#7fe3ff}.mut{color:var(--mut2)}
 .b.me{background:linear-gradient(90deg,#ff4f8b,#b85cff);border:0;color:#fff}
 .b.her b{font-family:'Rajdhani';font-weight:700;color:#7fe3ff}
 .res{background:#070a1a;border:1px solid #5dff9a44;color:#9dffc4;border-radius:10px}
+/* ================= GUIDE TAB ================= */
+.gd-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.gd-top h2{margin:0;font-family:'Rajdhani';letter-spacing:2px;font-size:24px;color:#fff}
+.gd-sw{display:flex;gap:6px;background:#ffffff0a;border:1px solid var(--line);border-radius:14px;padding:4px}
+.gd-sw button{border:0;background:none;color:#cfd8ff;font:700 14px 'Rajdhani';letter-spacing:1.5px;padding:8px 14px;border-radius:10px;cursor:pointer}
+.gd-sw button.on{background:linear-gradient(90deg,#ff4f8b,#b85cff);color:#fff;box-shadow:0 0 12px #ff4f8b66}
+.gd-pane{display:none}.gd-pane.on{display:block}
+.gd-prog{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.gd-bar{flex:1;height:10px;border-radius:10px;background:#ffffff12;overflow:hidden}
+.gd-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3ad6ff,#ff4f8b);border-radius:10px;transition:width .5s}
+.gd-prog b{font:700 15px 'Rajdhani';letter-spacing:1px;color:#fff;white-space:nowrap}
+.gd-steps{display:grid;gap:12px}
+.gd-step{display:grid;grid-template-columns:auto 1fr;gap:14px;background:var(--glass);border:1px solid var(--line);border-left:4px solid var(--acc,#3ad6ff);border-radius:16px;padding:14px 16px;color:var(--txt)}
+.gd-step.done{opacity:.72;border-left-color:#5dff9a}
+.gd-step.next{box-shadow:0 0 0 1px var(--acc,#3ad6ff),0 0 22px #3ad6ff33}
+.gd-num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 18px 'Rajdhani';background:#ffffff10;border:2px solid var(--acc,#3ad6ff);color:#fff;cursor:pointer;flex:none}
+.gd-step.done .gd-num{background:#5dff9a;border-color:#5dff9a;color:#07210f}
+.gd-step h4{margin:2px 0 4px;font:700 18px 'Rajdhani';letter-spacing:1px;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gd-step h4 small{font:600 11px 'Nunito';letter-spacing:0;color:var(--mut2);background:#ffffff0d;border-radius:20px;padding:2px 8px}
+.gd-step ol,.gd-step ul{margin:6px 0 4px;padding-left:20px;color:#dfe5ff;font-size:14px;line-height:1.55}
+.gd-step p{margin:4px 0;font-size:14px;color:#dfe5ff;line-height:1.5}
+.gd-step code{background:#070a1a;border:1px solid #ffffff22;border-radius:6px;padding:1px 6px;color:var(--gold);font-size:13px}
+.gd-step .row{margin-top:8px}
+.gd-tip{font-size:12.5px;color:var(--mut2);margin-top:6px}
+.gd-auto{font:700 11px 'Nunito';color:#5dff9a}
+.gd-link{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;border:1px solid #ffffff2a;background:#ffffff0d;color:#fff;font:700 13px 'Nunito';text-decoration:none;cursor:pointer}
+.gd-link:hover{border-color:var(--cy);box-shadow:0 0 10px #3ad6ff55}
+/* overview */
+.ov-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;position:relative}
+.ov-girl{background:var(--glass);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:16px;padding:14px;color:var(--txt);position:relative}
+.ov-girl:not(:last-child)::after{content:'➜';position:absolute;right:-13px;top:44px;color:var(--acc);font-size:18px;z-index:2;text-shadow:0 0 8px var(--acc)}
+.ov-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.ov-head img{width:46px;height:46px;border-radius:12px;border:2px solid var(--acc);object-fit:cover;background:#0b1030}
+.ov-head b{display:block;font:700 18px 'Rajdhani';letter-spacing:1px;color:#fff}
+.ov-head span{font-size:12px;color:var(--mut2)}
+.ov-girl ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;color:#dfe5ff}
+.ov-when{margin-top:10px;font:700 12px 'Nunito';color:var(--acc)}
+.ov-live{margin-top:6px;font:700 13px 'Rajdhani';letter-spacing:1px;color:#fff}
+.ov-sec{margin-top:16px}
+.ov-path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.ov-path .st{padding:5px 10px;border-radius:20px;border:1px solid #ffffff26;background:#ffffff0b;color:#eef2ff;font-weight:700}
+.ov-path .ar{color:var(--mut2)}
+.ov-path .good{border-color:#5dff9a;color:#5dff9a}.ov-path .hot{border-color:var(--hot);color:#ff9cc6}.ov-path .end{opacity:.7}
+.ov-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ov-card{background:#ffffff08;border:1px solid #ffffff1a;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:#dfe5ff}
+.ov-card b{display:block;font:700 15px 'Rajdhani';letter-spacing:1px;color:#fff;margin-bottom:4px}
+.ov-day{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin:8px 0 4px}
+.ov-day i{height:22px;border-radius:4px;background:#ffffff10}
+.ov-day i.send{background:linear-gradient(180deg,#ff4f8b,#b83a8a)}
+.ov-day i.sum{background:var(--gold)}
+.ov-hours{display:flex;justify-content:space-between;font-size:11px;color:var(--mut2)}
+.ov-key{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut2);margin-top:6px}
+.ov-key span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.lock-new{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:860px){.ov-flow,.ov-grid{grid-template-columns:1fr 1fr}.ov-girl:nth-child(2)::after{display:none}}
+@media(max-width:560px){.ov-flow,.ov-grid{grid-template-columns:1fr}.ov-girl::after{display:none}.gd-step{grid-template-columns:1fr}.gd-top h2{font-size:20px}.gd-sw{width:100%}.gd-sw button{flex:1}}
 </style>
 </head>
 <body>
@@ -376,11 +432,14 @@ a{color:#7fe3ff}.mut{color:var(--mut2)}
     <button class="ib" data-t="files" data-tip="Leads">🗂️</button>
     <button class="ib" data-t="intray" data-tip="Needs you">📥<span class="bd" id="apprBadge"></span></button>
     <button class="ib" data-t="desk" data-tip="Settings">⚙️</button>
+    <button class="ib" data-t="guide" data-tip="Guide: setup + how it works">📖</button>
     <button class="ib" data-tip="Activity log" onclick="toggleLog()">📜</button>
     <button class="ib" data-tip="Chat with the team" onclick="openChat(true)">💬</button>
   </div>
 </header>
 <main>
+  <section class="tab" id="lock"></section>
+  <section class="tab" id="guide"></section>
   <div id="pauseBanner"></div>
   <section class="tab on" id="floor">
     <div class="floor" id="rooms"></div>
@@ -458,7 +517,7 @@ async function call(fn,...args){
   try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:KEY,fn:fn,args:args}),credentials:'omit'});
     const j=await r.json();if(!j.ok){if(j.error==='Unauthorized')lockScreen('Key not valid. Run showKey() in your Apps Script, or send /newkey to your Telegram bot.');throw new Error(j.error)}return j.data}
   catch(e){toast('⚠️ '+e.message);if(!D&&(e instanceof TypeError||e instanceof SyntaxError))lockScreen('Could not reach that Web app URL. Check it, and make sure the deployment has "Who has access: Anyone".');throw e}}
-function lockScreen(msg){document.querySelector('main').innerHTML='<div class="memo" style="max-width:460px;margin:60px auto"><h3>🎫 Clock in</h3><p class="mut">'+(msg||'Paste your clock-in code. In Apps Script, run <b>clockIn</b> to get it (or send /link to your Telegram bot).')+'</p><textarea id="codeIn" rows="3" placeholder="https://script.google.com/macros/s/…/exec#k=…" style="width:100%" onkeydown="if(event.key===\'Enter\'){event.preventDefault();setKey()}"></textarea><div class="row" style="margin-top:10px"><button class="btn" onclick="setKey()">Clock in</button></div><p class="mut" style="font-size:12px;margin-top:10px">New here? Follow <a href="https://github.com/MAPrem07/yoru-shift-kit/blob/main/SETUP.md" target="_blank">SETUP.md</a>. The URL and key also work pasted together.</p></div>';setTimeout(()=>{const c=$('codeIn');if(c)c.focus()},50)}
+function lockScreen(msg){LOCKED=true;$('pauseBanner').innerHTML='';$('lock').innerHTML='<div class="memo" style="max-width:460px;margin:60px auto"><h3>🎫 Clock in</h3><p class="mut">'+(msg||'Paste your clock-in code. In Apps Script, run <b>clockIn</b> to get it (or send /link to your Telegram bot).')+'</p><textarea id="codeIn" rows="3" placeholder="https://script.google.com/macros/s/…/exec#k=…" style="width:100%" onkeydown="if(event.key===\'Enter\'){event.preventDefault();setKey()}"></textarea><div class="row" style="margin-top:10px"><button class="btn" onclick="setKey()">Clock in</button></div><p class="mut" style="font-size:12px;margin-top:10px">New here? Follow <a href="https://github.com/MAPrem07/yoru-shift-kit/blob/main/SETUP.md" target="_blank">SETUP.md</a>. The URL and key also work pasted together.</p><div class="lock-new"><span class="mut">First time here?</span><button class="btn" onclick="show(\'guide\')">📖 Start the setup tutorial</button></div></div>';show('lock');setTimeout(()=>{const c=$('codeIn');if(c)c.focus()},50)}
 function parseCode(t){t=String(t||'').trim();const u=(t.match(/https:\/\/script\.google(?:usercontent)?\.com\/[^\s#?"']+/)||[])[0]||'';
   const ki=t.replace(/https:\/\/script\.google(?:usercontent)?\.com\/[^\s#?"']+/g,' ');const k=(ki.match(/\b[a-f0-9]{32}\b/i)||[])[0]||'';
   const a=(t.match(/[#&?]api=([^&\s]+)/)||[])[1];return{api:a?decodeURIComponent(a):u,key:k.toLowerCase()}}
@@ -694,7 +753,7 @@ function drawBub(room,k,type,onom){const g=GIRLS[k],bub=room.querySelector('.bub
 async function load(){const d=JSON.parse(await call('getDashboard'));P=D;D=d;render()}
 function card(icon,n,tip){return `<div class="card" data-tip="${tip}">${icon}<span class="n">${n}</span></div>`}
 function line(icon,n,tip){return `<div data-tip="${tip}"><span>${icon}</span><span>${n}</span></div>`}
-function render(){
+function render(){LOCKED=false;if($('guide').classList.contains('on'))renderGuide();
   const t=D.stats[D.stats.length-1]||{},c=D.counts,R=reactions();
   const inSeq=['Contacted','Follow-up 1','Follow-up 2','Follow-up 3'].reduce((a,s)=>a+(c[s]||0),0);
   const issues=D.logs.filter(l=>l.level!=='INFO'&&Date.now()-l.time<864e5).length;
@@ -762,7 +821,7 @@ async function ap(id,a){toast(await call('resolveApproval',id,a));load()}
 async function resume(){await call('resumeOutreach');toast('✉️ Mail moving');load()}
 function toggleAdd(){const b=$('addBox');b.style.display=b.style.display==='none'?'block':'none'}
 async function addLead(){const o={name:$('a_name').value,first_name:$('a_first').value,email:$('a_email').value,url:$('a_url').value,country:$('a_country').value,hook:$('a_hook').value};toast(await call('addLead',o));['a_name','a_first','a_email','a_url','a_country','a_hook'].forEach(i=>$(i).value='');load()}
-function show(t){document.querySelectorAll('.nav [data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id===t))}
+function show(t){if(LOCKED&&t!=='guide')t='lock';if(t==='guide')renderGuide();document.querySelectorAll('.nav [data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id===t))}
 function toggleLog(){show('floor');const t=$('log');t.style.display=t.style.display==='block'?'none':'block'}
 
 /* ================= chat ================= */
@@ -788,6 +847,105 @@ async function sendChat(text){text=String(text||'').trim();if(!text||BUSY)return
   const h2=hist(o);h2.push(r?{text:r.reply||'…',result:r.result||''}:{text:'*static on the line* …mou ikkai?',result:''});saveHist(o,h2);BUSY=false;if(CH===o)renderChat();
   if(r&&r.action&&r.action!=='none'&&r.action!=='status')load()}
 
+
+/* ================= guide: setup tutorial + overview ================= */
+const KIT='https://github.com/MAPrem07/yoru-shift-kit';
+let LOCKED=false,GPANE='setup';
+const L=(href,txt)=>`<a class="gd-link" href="${href}" target="_blank" rel="noopener">${txt}</a>`;
+const B=(fn,txt)=>`<button class="gd-link" onclick="${fn}">${txt}</button>`;
+const botOn=n=>!!(D&&(D.bots.find(b=>b.name===n)||{}).on);
+const STEPS=[
+ {acc:'#3ad6ff',t:'Get your own copy',time:'3 min',auto:()=>!!D,
+  body:`<ol><li>Press <b>Use this template → Create a new repository</b> (any name you like).</li>
+   <li>In your new repo open <b>Settings → Pages</b>, pick Branch <code>main</code> and folder <code>/ (root)</code>, then <b>Save</b>.</li>
+   <li>About a minute later your dashboard is live at <code>https://YOUR-NAME.github.io/REPO-NAME/</code>. Bookmark it.</li></ol>`,
+  links:()=>L(KIT+'/generate','🧬 Use this template')+L(KIT,'📦 Open the repo')},
+ {acc:'#8a4dff',t:'Create the bot script',time:'3 min',auto:()=>!!D,
+  body:`<ol><li>Open <b>Google Apps Script</b> and start a <b>New project</b>. Name it <code>Yoru Shift</code>.</li>
+   <li>Delete everything in <code>Code.gs</code>, then paste in the bot script (button below).</li>
+   <li>Click ⚙️ <b>Project Settings</b> and set <b>Time zone</b> to yours. Emails only go out from 8 AM to 8 PM in that zone.</li></ol>`,
+  links:()=>L('https://script.google.com/home/projects/create','📜 New Apps Script project')+B('copyScript(this)','📋 Copy the bot script')},
+ {acc:'#ff2d7a',t:'Run setup',time:'1 min',auto:()=>!!D,
+  body:`<ol><li>In the function dropdown at the top, pick <code>setup</code> and press <b>▶ Run</b>.</li>
+   <li>Google asks for permission: <b>Review permissions</b> → your account → <b>Advanced</b> → <b>Go to Yoru Shift (unsafe)</b> → <b>Allow</b>.</li></ol>
+   <p class="gd-tip">"Unsafe" only means Google hasn't reviewed an app you made yourself. Setup creates a Google Sheet called <b>Yoru Shift — data</b> in your Drive, where all your leads live.</p>`},
+ {acc:'#2fd9a0',t:'Deploy it as a web app',time:'1 min',auto:()=>!!D,
+  body:`<ol><li>Press <b>Deploy → New deployment</b>, click ⚙️ next to "Select type" and choose <b>Web app</b>.</li>
+   <li>Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then <b>Deploy</b>.</li></ol>
+   <p class="gd-tip">"Anyone" just means the link can be reached. Nothing works without your secret key.</p>`},
+ {acc:'#ffd36b',t:'Clock in',time:'30 sec',auto:()=>!!D,
+  body:`<ol><li>Back in the editor, pick <code>clockIn</code> and press <b>▶ Run</b>.</li>
+   <li>Copy the 🎫 line it prints in the log and paste it into the clock-in box.</li>
+   <li>On your phone? Press <b>📋 Copy my link</b> on the ⚙️ desk tab and open it there.</li></ol>`,
+  links:()=>LOCKED?B("show('lock')",'🎫 Open the clock-in box'):''},
+ {acc:'#3ad6ff',t:'Add your free keys',time:'5 min',auto:()=>!!(D&&D.secrets.gemini&&D.secrets.youtube),
+  body:`<ul><li><b>Gemini</b> scores leads, writes emails and powers the chat. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>.</li>
+   <li><b>YouTube</b> lets Yuki search. In <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud</a>, enable <i>YouTube Data API v3</i>, then <b>Credentials → Create API key</b>.</li>
+   <li><b>Telegram</b> (optional) for the nightly report. Message <b>@BotFather</b>, send <code>/newbot</code> and paste the token. Then send <code>/start</code> to your new bot and press <b>✈️ Connect</b>.</li></ul>`,
+  links:()=>B("show('desk')",'⚙️ Open the desk tab')},
+ {acc:'#8a4dff',t:'Tell the girls about you',time:'3 min',auto:()=>!!(D&&D.settings.about_me&&D.settings.sender_address&&D.settings.keywords),
+  body:`<ul><li><b>Name, title, portfolio link.</b> These go in every email signature.</li>
+   <li><b>About you:</b> only true facts. The AI may use these and <b>nothing else</b> about you.</li>
+   <li><b>Postal address:</b> required by anti-spam law for cold email.</li>
+   <li><b>Yuki's search:</b> keywords (who you want as clients), countries and subscriber range. Then <b>💾 Save</b>.</li></ul>`,
+  links:()=>B("show('desk')",'⚙️ Fill it in')},
+ {acc:'#ff2d7a',t:'Check the leads, then switch Hana on',time:'when ready',auto:()=>botOn('outreach'),
+  body:`<ol><li>Yuki hunts every 2 hours. Press ⚡ on her desk to start right away.</li>
+   <li>Look through the 🗂️ files tab. Do these look like people you'd want to work with? If not, change the keywords.</li>
+   <li>When they look right, click <b>Hana's lamp</b> on the office floor. She starts slowly and sends more each day.</li></ol>`,
+  links:()=>B("show('floor')",'🏙️ Go to the office')+B("show('files')",'🗂️ Open files')}
+];
+function gTicks(){try{return JSON.parse(localStorage.getItem('ys_guide')||'[]')}catch(e){return[]}}
+function gTick(i){const t=gTicks(),k=t.indexOf(i);k<0?t.push(i):t.splice(k,1);try{localStorage.setItem('ys_guide',JSON.stringify(t))}catch(e){}renderGuide()}
+function gPane(p){GPANE=p;renderGuide()}
+async function copyScript(btn){const old=btn.textContent;btn.textContent='⏳ Copying…';
+  try{let r=await fetch('backend/Code.gs',{cache:'no-store'});if(!r.ok)r=await fetch('https://raw.githubusercontent.com/MAPrem07/yoru-shift-kit/main/backend/Code.gs');
+    const t=await r.text();if(!/function setup\(/.test(t))throw 0;
+    try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();if(!ok)throw e}
+    toast('📋 Bot script copied. Paste it into Code.gs');btn.textContent='✅ Copied!'}
+  catch(e){window.open(KIT+'/blob/main/backend/Code.gs','_blank');toast('Opened the script: press Ctrl+A, then Ctrl+C to copy it');btn.textContent=old}
+  setTimeout(()=>btn.textContent=old,3000)}
+function setupPane(){const tk=gTicks();let next=-1;
+  const st=STEPS.map((s,i)=>{const done=!!s.auto()||tk.includes(i);if(!done&&next<0)next=i;return done});
+  const n=st.filter(Boolean).length;
+  return `<div class="gd-prog"><div class="gd-bar"><i style="width:${Math.round(n/STEPS.length*100)}%"></i></div><b>${n===STEPS.length?'🎉 All set! The night shift is yours.':n+' / '+STEPS.length+' done'}</b></div>
+  <div class="gd-steps">${STEPS.map((s,i)=>`<div class="gd-step ${st[i]?'done':''} ${i===next?'next':''}" style="--acc:${s.acc}">
+    <div class="gd-num" title="Mark as done / not done" onclick="gTick(${i})">${st[i]?'✓':i+1}</div>
+    <div><h4>${s.t}<small>⏱ ${s.time}</small>${st[i]&&s.auto()?'<span class="gd-auto">✓ detected</span>':''}</h4>${s.body}${s.links?`<div class="row">${s.links()}</div>`:''}</div></div>`).join('')}</div>
+  <p class="gd-tip" style="margin-top:12px">Steps tick themselves off once Yoru Shift can see they're done. Click a number to tick it by hand. Stuck? Read <a href="${KIT}/blob/main/SETUP.md" target="_blank" rel="noopener">SETUP.md</a> (it has a troubleshooting section).</p>`}
+function overviewPane(){const t=D?(D.stats[D.stats.length-1]||{}):{},c=D?D.counts:{},S=D?D.settings:{};
+  const seq=['Contacted','Follow-up 1','Follow-up 2','Follow-up 3'].reduce((a,x)=>a+(c[x]||0),0);
+  const live=s=>D?`<div class="ov-live">${s}</div>`:'';
+  const G=[
+   ['yuki','Finds clients',['Searches YouTube for active channels that match your keywords, countries and size','Looks up podcasts that list a public contact email','Picks up remote job posts (you apply to those yourself)','Gemini scores each lead from 1 to 10 and keeps only the good ones'],'Every 2 hours',`🔍 ${t.found||0} found today · 🗂️ ${D?(D.total||D.leads.length):0} saved`],
+   ['hana','Sends first emails',['Takes the best-scored new lead first','Writes a short, personal email about their actual content','Sends it from your own Gmail, with your signature and a "reply stop" line','Stays under the daily cap and starts slowly (warm-up)'],'Every 10 min · 8 AM–8 PM',`✉️ ${t.sent||0}/${D?D.cap:0} today · 📦 ${c['New']||0} ready`],
+   ['mei','Handles replies',['Reads every reply and sorts it: hot, call, price, files, not interested or stop','Sends up to 3 polite follow-ups if there\'s no answer','Catches bounced emails','Anything that needs you lands in 📥 and on Telegram'],'Every 30 min',`💬 ${t.replies||0} replies today · 🔁 ${seq} in follow-ups`],
+   ['rin','Runs the office',['Pauses all mail if bounces spike','Raises the daily target after a clean run of days','Sends your nightly report on Telegram','Answers /report /pause /resume /link'],'Every 10 min',`✋ ${D?D.approvals.length:0} waiting on you · ${S.paused_reason?'🛑 mail paused':'✅ all OK'}`]];
+  const sh=Number(S.summary_hour||21);
+  return `<p class="mut" style="margin:0 0 14px">Four teammates work through the night from <b>your own</b> Google account, from finding a lead to handing you a warm reply. Here's the whole shift on one page.</p>
+  <div class="ov-flow">${G.map(([k,job,ul,when,lv])=>`<div class="ov-girl" style="--acc:${GIRLS[k].acc}"><div class="ov-head">${avatar(k)}<div><b>${GIRLS[k].name}</b><span>${job}</span></div></div>
+    <ul>${ul.map(x=>`<li>${x}</li>`).join('')}</ul><div class="ov-when">⏰ ${when}</div>${live(lv)}</div>`).join('')}</div>
+  <div class="memo ov-sec"><h3>🛤️ A lead's journey</h3>
+    <div class="ov-path"><span class="st">🆕 New</span><span class="ar">→</span><span class="st">✉️ Contacted</span><span class="ar">→</span><span class="st">Follow-up 1</span><span class="ar">→</span><span class="st">Follow-up 2</span><span class="ar">→</span><span class="st">Follow-up 3</span><span class="ar">→</span><span class="st end">😶 No Reply</span></div>
+    <div class="ov-path" style="margin-top:10px"><span class="mut">If they reply:</span><span class="st hot">🔥 Hot</span><span class="st hot">📞 Call Pending</span><span class="st hot">✋ Waiting on You</span><span class="ar">→ you take over →</span><span class="st good">🤝 Client</span></div>
+    <div class="ov-path" style="margin-top:10px"><span class="mut">Dead ends:</span><span class="st end">Not Interested</span><span class="st end">Opted Out</span><span class="st end">Bounced</span><span class="mut">· Waiting on you:</span><span class="st end">No Email</span><span class="st end">Apply Manually</span></div>
+    <p class="gd-tip">You can move any lead to any stage yourself in 🗂️ files.</p></div>
+  <div class="memo ov-sec"><h3>🕰️ A day on the shift</h3>
+    <div class="ov-day">${[...Array(24)].map((_,h)=>`<i class="${h===sh?'sum':h>=8&&h<=19?'send':''}" title="${(h%12)||12} ${h<12?'AM':'PM'}"></i>`).join('')}</div>
+    <div class="ov-hours"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div>
+    <div class="ov-key"><span style="--c:linear-gradient(#ff4f8b,#b83a8a)">Hana and Mei send emails</span><span style="--c:var(--gold)">Rin's nightly report (${(sh%12)||12} ${sh<12?'AM':'PM'})</span><span style="--c:#ffffff22">Yuki and Mei keep working, no sending</span></div></div>
+  <div class="ov-grid ov-sec">
+    <div class="ov-card"><b>🌱 Warm-up and caps</b>Starts at a few emails a day and adds 2 a day up to your target. Never more than 50 a day.</div>
+    <div class="ov-card"><b>🛡️ Bounce guard</b>If more than 8% of today's emails bounce, Rin pauses mail and tells you. Resume from the banner.</div>
+    <div class="ov-card"><b>🙅 Honest opt-out</b>Every email says "reply stop". Mei sees it and never emails that person again.</div>
+    <div class="ov-card"><b>✋ Your part</b>Check 📥 for warm replies, answer them from Gmail, book the calls, and mark wins as 🤝 Client.</div>
+    <div class="ov-card"><b>🗄️ Your data</b>Everything sits in your Google Sheet <i>Yoru Shift — data</i>. Nothing goes to anyone else's server.</div>
+    <div class="ov-card"><b>💸 Cost</b>Free: GitHub Pages, Apps Script, Gmail, and the free tiers of Gemini and YouTube. A normal Gmail account sends about 100 emails a day.</div>
+  </div>`}
+function renderGuide(){const g=$('guide');if(!g)return;
+  g.innerHTML=`<div class="gd-top"><h2>📖 Guide</h2><div class="gd-sw"><button class="${GPANE==='setup'?'on':''}" onclick="gPane('setup')">🚀 Setup tutorial</button><button class="${GPANE==='overview'?'on':''}" onclick="gPane('overview')">🗺️ How it works</button></div></div>
+  <div class="gd-pane on">${GPANE==='setup'?setupPane():overviewPane()}</div>`}
+
 /* ================= boot ================= */
 document.querySelectorAll('.nav [data-t]').forEach(b=>b.onclick=()=>show(b.dataset.t));
 $('q').oninput=renderLeads;
@@ -795,7 +953,7 @@ setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('en-US',{h
 (function(){const q=new URLSearchParams(location.hash.slice(1));
   try{API=localStorage.getItem('ys_api')||'';KEY=localStorage.getItem('ys_key')||''}catch(e){}
   if(q.get('api')||q.get('k')){API=q.get('api')||API;KEY=q.get('k')||KEY;try{localStorage.setItem('ys_api',API);localStorage.setItem('ys_key',KEY)}catch(e){};history.replaceState(null,'',location.pathname)}
-  if(!API||!KEY){lockScreen();return}
+  if(!API||!KEY){lockScreen();let seen=1;try{seen=localStorage.getItem('ys_seen');localStorage.setItem('ys_seen','1')}catch(e){}if(!seen)show('guide');return}
   load();setInterval(load,60000)})();
 </script>
 </body>

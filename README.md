@@ -8,7 +8,7 @@ Yuki hunts for leads, Hana writes and sends the first emails, Mei handles replie
 - 🔐 Your copy runs in **your** Google account. No servers, no subscriptions, nobody else sees your data
 - ✉️ Personal, AI-written emails from your own Gmail, with warm-up, a daily cap, bounce protection and one-reply opt-out
 
-👉 **[Set up your own copy →](SETUP.md)** (about 15 minutes)
+👉 **[Set up your own copy →](SETUP.md)** (about 15 minutes). Or open the dashboard and follow the built-in 📖 Guide tab.
 
 ## What's inside
 

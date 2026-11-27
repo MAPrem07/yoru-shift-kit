@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Source for assets/banner.png and assets/social-preview.png. Open with ?h=640 for the social preview size. -->
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Nunito:wght@700;800;900&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1280px;height:var(--h,480px);overflow:hidden;background:#070a1a}
+.s{position:relative;width:1280px;height:var(--h,480px);overflow:hidden;
+ background:radial-gradient(900px 420px at 78% 110%,#ff4f8b55,transparent 70%),radial-gradient(700px 380px at 15% -10%,#3ad6ff33,transparent 70%),linear-gradient(180deg,#070a1a 0%,#16113a 55%,#2a1450 100%)}
+.stars{position:absolute;inset:0}
+.moon{position:absolute;right:640px;top:40px;width:70px;height:70px;border-radius:50%;background:#fff3e0;box-shadow:0 0 60px 18px #ffd36b55}
+.city{position:absolute;left:0;right:0;bottom:0;height:190px}
+.floor{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(180deg,transparent,#070a1acc 60%);}
+.grid{position:absolute;left:-200px;right:-200px;bottom:-40px;height:170px;background-image:linear-gradient(#ff4f8b55 1px,transparent 1px),linear-gradient(90deg,#3ad6ff44 1px,transparent 1px);background-size:60px 30px;transform:perspective(300px) rotateX(58deg);transform-origin:bottom;opacity:.55}
+.txt{position:absolute;left:70px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;width:560px;z-index:5}
+.jp{font-family:'Dela Gothic One';font-size:84px;line-height:1;background:linear-gradient(90deg,#ff7ab6,#ffd36b 55%,#7fe3ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #ff4f8b77)}
+.en{font:700 30px 'Rajdhani';letter-spacing:14px;color:#fff;margin:8px 0 18px;text-shadow:0 0 14px #3ad6ff}
+.tag{font:800 25px/1.35 'Nunito';color:#eef2ff;max-width:520px}
+.tag b{color:#ffd36b}
+.chips{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.chip{font:800 15px 'Nunito';color:#fff;padding:7px 14px;border-radius:30px;background:#ffffff14;border:1px solid #ffffff33;backdrop-filter:blur(4px)}
+.team{position:absolute;right:20px;bottom:0;width:720px;height:100%;z-index:4}
+.g{position:absolute;bottom:-8px;filter:drop-shadow(0 0 22px var(--c)) drop-shadow(0 10px 18px #000a)}
+.g img{display:block;height:100%}
+.n{position:absolute;left:50%;bottom:calc(100% - 6px);transform:translateX(-50%);font:700 15px 'Rajdhani';letter-spacing:3px;color:#fff;padding:3px 12px;border-radius:20px;background:var(--c);box-shadow:0 0 14px var(--c);white-space:nowrap}
+</style></head><body>
+<div class="s" id="s">
+ <svg class="stars" id="stars"></svg>
+ <div class="moon"></div>
+ <svg class="city" id="city" viewBox="0 0 1280 190" preserveAspectRatio="none"></svg>
+ <div class="grid"></div><div class="floor"></div>
+ <div class="txt">
+  <div class="jp">夜シフト</div>
+  <div class="en">YORU SHIFT</div>
+  <div class="tag">Four anime girls <b>find clients for you</b> while you sleep, from your own Gmail.</div>
+  <div class="chips"><span class="chip">🆓 100% free</span><span class="chip">🔐 Your Google account</span><span class="chip">⚡ 15-min setup</span></div>
+ </div>
+ <div class="team" id="team"></div>
+</div>
+<script>
+const H=+(new URLSearchParams(location.search).get('h')||480);document.documentElement.style.setProperty('--h',H+'px');
+let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
+document.getElementById('stars').innerHTML=[...Array(90)].map(()=>`<circle cx="${r()*1280}" cy="${r()*H*.6}" r="${.6+r()*1.4}" fill="#fff" opacity="${.3+r()*.6}"/>`).join('');
+let c='',x=-10;while(x<1290){const w=30+r()*70,h=40+r()*130;c+=`<rect x="${x}" y="${190-h}" width="${w}" height="${h}" fill="#120c2e"/>`;for(let wy=190-h+8;wy<185;wy+=12)for(let wx=x+6;wx<x+w-8;wx+=11)if(r()<.22)c+=`<rect x="${wx}" y="${wy}" width="4" height="5" fill="${['#ffd36b','#ff9cc6','#7fe3ff'][Math.floor(r()*3)]}" opacity=".8"/>`;x+=w+3}
+document.getElementById('city').innerHTML=c;
+const G=[['yuki1','#1aa7ff','YUKI',0,.86],['rin3','#8a4dff','RIN',165,.92],['hana3','#ff2d7a','HANA',330,.9],['mei3','#2fd9a0','MEI',505,.84]];
+document.getElementById('team').innerHTML=G.map(([f,col,n,l,sc])=>`<div class="g" style="--c:${col};left:${l}px;height:${Math.round(H*sc)}px"><span class="n">${n}</span><img src="../chars/${f}.webp"></div>`).join('');
+</script></body></html>

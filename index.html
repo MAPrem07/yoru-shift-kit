@@ -552,17 +552,30 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const ago=t=>{if(!t)return'—';const m=Math.round((Date.now()-t)/60000);return m<1?'now':m<60?m+'m':m<1440?Math.round(m/60)+'h':Math.round(m/1440)+'d'};
 const when=t=>{if(!t)return'—';const d=(t-Date.now())/36e5;return d<=0?'due':d<24?Math.round(d)+'h':Math.round(d/24)+'d'};
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600)}
-async function call(fn,...args){
-  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:KEY,fn:fn,args:args}),credentials:'omit'});
+const API_RE=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;let DEMO=false,DEMO_DATA=null;
+const todayStats=d=>d?((d.today&&d.stats.find(x=>x.date===d.today))||(!d.today&&d.stats[d.stats.length-1])||{}):{};
+const safeUrl=u=>/^https?:\/\//i.test(String(u||''))?u:'#';
+async function demoCall(fn,args){
+  if(fn==='getDashboard'){if(!DEMO_DATA)DEMO_DATA=await (await fetch('assets/demo.json',{cache:'no-store'})).json();
+    const d=JSON.parse(JSON.stringify(DEMO_DATA)),sh=Date.now()-d._at;
+    d.leads.forEach(l=>{if(l.next_action)l.next_action+=sh});d.logs.forEach(l=>l.time+=sh);d.approvals.forEach(a=>a.created+=sh);d.bots.forEach(b=>{if(b.lastRun)b.lastRun+=sh});
+    const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');d.stats[d.stats.length-1].date=k;d.today=k;return JSON.stringify(d)}
+  if(fn==='getConversation'){const l=(D.leads.find(x=>x.id===args[0])||{name:'there'}),first=(l.name||'').split(/\s+/)[0],n=Date.now();
+    return JSON.stringify([{from:'Alex Rivera <'+D.sender+'>',date:n-2*864e5,body:'Hi '+first+',\n\nI loved your latest upload. The pacing on the intro was great. I edit for creators in your space and had an idea for tightening your hooks.\n\nWould a free sample edit be useful?'},{from:l.name+' <'+(l.email||'hello@example.com')+'>',date:n-3*36e5,body:'Hey Alex! Yes please, that sounds great. What would a monthly package look like?'}])}
+  if(fn==='chat'){const lines={yuki:'*adjusts glasses* This is only a demo~ Set up your own copy and I\'ll hunt real leads for you! ✨',rin:'Demo mode. Nothing changes here. Your own office is one tutorial away.',hana:'Ehehe~ in the demo I can\'t send real emails ♪ Set up your copy and I\'ll start writing!',mei:'*yawn* …it\'s a demo. The real inbox needs your own copy, boss~'};
+    return JSON.stringify({reply:lines[args[0]]||'Demo~',action:'none',result:''})}
+  throw new Error('This is the demo. Set up your own copy (📖 Guide) to do that for real!')}
+async function call(fn,...args){if(DEMO)return demoCall(fn,args);
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:KEY,fn:fn,args:args,u:API}),credentials:'omit'});
     const j=await r.json();if(!j.ok){if(j.error==='Unauthorized')lockScreen('Key not valid. Run showKey() in your Apps Script, or send /newkey to your Telegram bot.');throw new Error(j.error)}return j.data}
   catch(e){toast('⚠️ '+e.message);if(!D&&(e instanceof TypeError||e instanceof SyntaxError))lockScreen('Could not reach that Web app URL. Check it, and make sure the deployment has "Who has access: Anyone".');throw e}}
-function lockScreen(msg){LOCKED=true;$('pauseBanner').innerHTML='';$('lock').innerHTML='<div class="memo" style="max-width:460px;margin:60px auto"><h3>🎫 Clock in</h3><p class="mut">'+(msg||'Paste your clock-in code. In Apps Script, run <b>clockIn</b> to get it (or send /link to your Telegram bot).')+'</p><textarea id="codeIn" rows="3" placeholder="https://script.google.com/macros/s/…/exec#k=…" style="width:100%" onkeydown="if(event.key===\'Enter\'){event.preventDefault();setKey()}"></textarea><div class="row" style="margin-top:10px"><button class="btn" onclick="setKey()">Clock in</button></div><p class="mut" style="font-size:12px;margin-top:10px">New here? Follow <a href="https://github.com/MAPrem07/yoru-shift-kit/blob/main/SETUP.md" target="_blank">SETUP.md</a>. The URL and key also work pasted together.</p><div class="lock-new"><span class="mut">First time here?</span><button class="btn" onclick="show(\'guide\')">📖 Start the setup tutorial</button></div></div>';show('lock');setTimeout(()=>{const c=$('codeIn');if(c)c.focus()},50)}
-function parseCode(t){t=String(t||'').trim();const u=(t.match(/https:\/\/script\.google(?:usercontent)?\.com\/[^\s#?"']+/)||[])[0]||'';
-  const ki=t.replace(/https:\/\/script\.google(?:usercontent)?\.com\/[^\s#?"']+/g,' ');const k=(ki.match(/\b[a-f0-9]{32}\b/i)||[])[0]||'';
+function lockScreen(msg){LOCKED=true;$('pauseBanner').innerHTML='';$('lock').innerHTML='<div class="memo" style="max-width:460px;margin:60px auto"><h3>🎫 Clock in</h3><p class="mut">'+(msg||'Paste your clock-in code. In Apps Script, run <b>clockIn</b> to get it (or send /link to your Telegram bot).')+'</p><textarea id="codeIn" rows="3" placeholder="https://script.google.com/macros/s/…/exec#k=…" style="width:100%" onkeydown="if(event.key===\'Enter\'){event.preventDefault();setKey()}"></textarea><div class="row" style="margin-top:10px"><button class="btn" onclick="setKey()">Clock in</button></div><p class="mut" style="font-size:12px;margin-top:10px">New here? Follow <a href="https://github.com/MAPrem07/yoru-shift-kit/blob/main/SETUP.md" target="_blank">SETUP.md</a>. The URL and key also work pasted together.</p><div class="lock-new"><a class="gd-link" href="#demo=1" onclick="setTimeout(()=>location.reload(),30)">👀 Try the live demo</a><button class="btn" onclick="show(\'guide\')">📖 Start the setup tutorial</button></div></div>';show('lock');setTimeout(()=>{const c=$('codeIn');if(c)c.focus()},50)}
+function parseCode(t){t=String(t||'').trim();const u=(t.match(/https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/)||[])[0]||'';
+  const ki=t.replace(/https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/g,' ');const k=(ki.match(/\b[a-f0-9]{32}\b/i)||[])[0]||'';
   const a=(t.match(/[#&?]api=([^&\s]+)/)||[])[1];return{api:a?decodeURIComponent(a):u,key:k.toLowerCase()}}
 function setKey(){const c=parseCode($('codeIn').value);
   if(!c.api){toast('⚠️ No Web app URL found — it starts with https://script.google.com/');return}
-  if(!/\/exec$/.test(c.api)){toast('⚠️ Use the Web app URL that ends in /exec');return}
+  if(!API_RE.test(c.api)){toast('⚠️ Use the Web app URL: https://script.google.com/macros/s/…/exec');return}
   if(!c.key){toast('⚠️ No key found — run clockIn in Apps Script to get the full code');return}
   API=c.api;KEY=c.key;try{localStorage.setItem('ys_api',API);localStorage.setItem('ys_key',KEY)}catch(e){}location.hash='';location.reload()}
 function deviceLink(){return location.origin+location.pathname+'#api='+encodeURIComponent(API)+'&k='+KEY}
@@ -711,7 +724,7 @@ function bubShape(type,g){_s=type.length*17+g.name.length*5;const j=a=>a+(rnd()-
   return `<svg class="bshape" viewBox="-8 -8 236 150" preserveAspectRatio="none"><g transform="translate(5,5)" fill="${g.acc}" opacity=".9"><path d="${d}"/></g><g fill="${type==='spiky'?'#ffe74a':g.tint}" stroke="${IK}" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"><path d="${d}" vector-effect="non-scaling-stroke"/>${extra.replace(/<(circle|path)(?![^>]*fill=)/g,'<$1 vector-effect="non-scaling-stroke"')}</g></svg>`}
 
 /* impressions: [jp, en, expression 1 normal / 2 sleepy / 3 excited] */
-function thoughts(k){const t=D.stats[D.stats.length-1]||{},c=D.counts,b=(D.bots.find(x=>x.name===GIRLS[k].bot)||{});
+function thoughts(k){const t=todayStats(D)||{},c=D.counts,b=(D.bots.find(x=>x.name===GIRLS[k].bot)||{});
   if(!b.on)return[['グーグー','ZZZ…',2],['スヤァ…','OFF DUTY',2]];
   return{
    yuki:[['ジーッ…','SCANNING',1],['発見!!',`${t.found||0} NEW LEADS`,3],['怪しい…',`${c['No Email']||0} NO EMAIL`,1],['つながった!','CLUES CONNECT',3]],
@@ -719,7 +732,7 @@ function thoughts(k){const t=D.stats[D.stats.length-1]||{},c=D.counts,b=(D.bots.
    hana:[['ガンバル!',`MAIL ${t.sent||0}/${D.cap}`,3],['タタタ…','TYPING',1],['やった♡','SENT!',3],['準備OK',`${c['New']||0} READY`,1]],
    mei:[['ふぁ〜','*YAWN*',1],['3・5・10','FOLLOW-UP DAYS',1],['スヤァ…','5 MORE MIN',2],['おっ!',`${c['Hot']||0} HOT LEADS`,3]]
   }[k]}
-function reactions(){const t=D.stats[D.stats.length-1]||{},c=D.counts,p=P?(P.stats[P.stats.length-1]||{}):null,pc=P?P.counts:{};
+function reactions(){const t=todayStats(D)||{},c=D.counts,p=P?(todayStats(P)||{}):null,pc=P?P.counts:{};
   const issues=D.logs.filter(l=>l.level!=='INFO'&&Date.now()-l.time<36e5);
   const now=Date.now(),up=(k,cond)=>{if(cond)SPK[k]=now+9000};
   if(p){up('yuki',(t.found||0)>(p.found||0));up('hana',(t.sent||0)>(p.sent||0));up('mei',(t.replies||0)>(p.replies||0)||(c['Hot']||0)>(pc['Hot']||0));up('rin',(c['Client']||0)>(pc['Client']||0))}
@@ -792,8 +805,8 @@ function drawBub(room,k,type,onom){const g=GIRLS[k],bub=room.querySelector('.bub
 async function load(){const d=JSON.parse(await call('getDashboard'));P=D;D=d;render()}
 function card(icon,n,tip){return `<div class="card" data-tip="${tip}">${icon}<span class="n">${n}</span></div>`}
 function line(icon,n,tip){return `<div data-tip="${tip}"><span>${icon}</span><span>${n}</span></div>`}
-function render(){LOCKED=false;if($('guide').classList.contains('on'))renderGuide();
-  const t=D.stats[D.stats.length-1]||{},c=D.counts,R=reactions();
+function render(){LOCKED=false;if(DEMO){setTimeout(()=>{const b=$('pauseBanner');if(!b.querySelector('.demo-rb'))b.insertAdjacentHTML('afterbegin','<div class="banner demo-rb"><span>👀 <b>Live demo</b> with sample data. Nothing here is real or saved.</span><span class="row"><button class="btn" onclick="show(\'guide\')">📖 Set up your own</button><a class="gd-link" href="'+location.pathname+'" onclick="setTimeout(()=>location.reload(),50)">Exit demo</a></span></div>')},0)}if($('guide').classList.contains('on'))renderGuide();
+  const t=todayStats(D)||{},c=D.counts,R=reactions();
   const inSeq=['Contacted','Follow-up 1','Follow-up 2','Follow-up 3'].reduce((a,s)=>a+(c[s]||0),0);
   const issues=D.logs.filter(l=>l.level!=='INFO'&&Date.now()-l.time<864e5).length;
   $('pauseBanner').innerHTML=D.settings.paused_reason?`<div class="banner"><span>🛑 ${esc(D.settings.paused_reason)}</span><button class="ib sm" data-tip="Resume mail" onclick="resume()">▶️</button></div>`:'';
@@ -835,7 +848,7 @@ setInterval(()=>{if(!D)return;BUBI++;Object.keys(GIRLS).forEach(k=>{setExpr(k)})
 function setF(f){filter=f;render()}
 function renderLeads(){const q=$('q').value.toLowerCase();
   const rows=D.leads.filter(l=>(filter==='all'||l.status===filter)&&(!q||(l.name+' '+l.email).toLowerCase().includes(q)));
-  $('leadRows').innerHTML=rows.map(l=>`<tr><td><a href="${esc(l.url)}" target="_blank">${esc(l.name)}</a><div class="mut" style="font-size:11px">${esc(l.reason||'')}</div></td>
+  $('leadRows').innerHTML=rows.map(l=>`<tr><td><a href="${esc(safeUrl(l.url))}" target="_blank">${esc(l.name)}</a><div class="mut" style="font-size:11px">${esc(l.reason||'')}</div></td>
     <td>${esc(l.email)||'—'}</td><td>${l.score?`<span class="stamp">${l.score}</span>`:''}</td><td>${l.subs?Number(l.subs).toLocaleString():''}</td><td class="mut">${when(Number(l.next_action))}</td>
     <td><select onchange="setStatus('${l.id}',this.value)">${STAGES.map(x=>`<option ${x===l.status?'selected':''}>${x}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="6" class="mut">Empty. Yuki is on it~</td></tr>'}
 function renderInbox(){
@@ -852,7 +865,7 @@ function renderSettings(){const s=D.secrets;
   document.querySelectorAll('[data-s]').forEach(el=>{if(document.activeElement!==el)el.value=D.settings[el.dataset.s]||''})}
 async function saveSettings(){const o={};document.querySelectorAll('[data-s]').forEach(el=>o[el.dataset.s]=el.value);await call('saveSettings',o);toast('💾 Saved');load()}
 async function saveKeys(){await call('saveSecrets',{GEMINI_API_KEY:$('k_gem').value,YT_API_KEY:$('k_yt').value,TG_BOT_TOKEN:$('k_tg').value});['k_gem','k_yt','k_tg'].forEach(i=>$(i).value='');toast('🔑 Saved');load()}
-async function connectTg(){toast(await call('connectTelegram'));load()}
+async function connectTg(){const m=await call('connectTelegram');const c=(m.match(/\/start (\w+)/)||[])[1];if(c)prompt('In Telegram, open your bot and send this message. Then press ✈️ Connect again.','/start '+c);else toast(m);load()}
 async function toggleBot(n,on){await call('setBot',n,on);toast(on?'☕ Back on shift!':'🌙 Oyasumi~');load()}
 async function runNow(n,btn){btn.disabled=true;btn.textContent='⏳';await call('runNow',n);toast('✅ Done!');load()}
 async function setStatus(id,s){await call('setLeadStatus',id,s);toast('🗂️ Moved');load()}
@@ -948,7 +961,7 @@ const STEPS=[
   tasks:[`${UI('🧠 Get a Gemini key')} → ${UI('Create API key')} → copy it`,
    `${UI('▶️ Get a YouTube key')} → ${UI('Enable')}, then ${UI('Credentials')} → ${UI('Create credentials')} → ${UI('API key')} → copy it`,
    `On the ${UI('⚙️ desk')} tab, paste both and click ${UI('🔑 Save')}`,
-   `<i>Optional:</i> in Telegram, message <b>@BotFather</b>, send <b>/newbot</b>, paste the token on the desk, click ${UI('🔑 Save')}, send <b>/start</b> to your new bot, then ${UI('✈️ Connect')}`],
+   `<i>Optional:</i> in Telegram, message <b>@BotFather</b>, send <b>/newbot</b>, paste the token on the desk and click ${UI('🔑 Save')}. Then press ${UI('✈️ Connect')}, send the <b>/start code</b> it shows to your new bot, and press ${UI('✈️ Connect')} again`],
   help:['Both keys are free. Gemini writes emails and scores leads; YouTube lets Yuki search.','Telegram sends you a nightly report and alerts when someone replies.']},
  {g:'hana',t:'Tell us about you',time:'3 min',say:"Tell me about you so my emails sound just like you ♡",auto:()=>!!(D&&D.settings.about_me&&D.settings.sender_address&&D.settings.keywords),
   main:()=>B("show('desk')",'⚙️ Open the desk tab'),
@@ -969,7 +982,7 @@ const STEPS=[
 function gGet(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}
 function gSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 let GSTEP=null;
-function stepDone(i){const s=STEPS[i],tk=gGet('ys_tasks',{})[i]||[];return !!s.auto()||gGet('ys_guide',[]).includes(i)||tk.length>=s.tasks.length}
+function stepDone(i){const s=STEPS[i],tk=gGet('ys_tasks',{})[i]||[];return (!DEMO&&!!s.auto())||gGet('ys_guide',[]).includes(i)||tk.length>=s.tasks.length}
 function gTask(i,j){const all=gGet('ys_tasks',{}),t=all[i]||[],k=t.indexOf(j);k<0?t.push(j):t.splice(k,1);all[i]=t;gSet('ys_tasks',all);renderGuide()}
 function gGo(i){GSTEP=Math.max(0,Math.min(STEPS.length,i));gSet('ys_step',GSTEP);renderGuide();window.scrollTo({top:0,behavior:'smooth'})}
 function gDoneNext(i){const d=gGet('ys_guide',[]);if(!d.includes(i))d.push(i);gSet('ys_guide',d);
@@ -984,7 +997,7 @@ function setupPane(){
     <h3>🎉 ${n===STEPS.length?'Your night shift is running!':'That\'s the last step!'}</h3>
     <p>${n===STEPS.length?'Yuki is hunting, Hana is writing, Mei is watching the inbox and Rin is keeping everyone in line. Check 📥 for warm replies.':'A few steps still look unfinished. Tap a number above to go back to one.'}</p>
     <div class="wz-acts">${B("show('floor')",'🏙️ Go to the office')}${B("gPane('overview')",'🗺️ See how it works')}${B('gReset()','↺ Start over')}</div></div>`;
-  const i=GSTEP,s=STEPS[i],g=GIRLS[s.g],tk=gGet('ys_tasks',{})[i]||[],auto=!!s.auto();
+  const i=GSTEP,s=STEPS[i],g=GIRLS[s.g],tk=gGet('ys_tasks',{})[i]||[],auto=!DEMO&&!!s.auto();
   return dots+`<div class="wz-card" style="--acc:${g.acc}">
    <div class="wz-guide"><div class="wz-ava">${avatar(s.g)}</div><div class="wz-bub"><b>${g.name}</b>${s.say}</div></div>
    <div class="wz-head"><span class="wz-num">STEP ${i+1} OF ${STEPS.length}</span><h3>${s.t}</h3><span class="wz-time">⏱ ${s.time}</span>${auto?'<span class="gd-auto">✓ Done, I can see it!</span>':done[i]?'<span class="gd-auto">✓ Done</span>':''}</div>
@@ -995,7 +1008,7 @@ function setupPane(){
     <button class="btn" onclick="gDoneNext(${i})">${done[i]?'Next →':'I did this ✓ Next →'}</button></div></div>
   <p class="gd-tip" style="text-align:center;margin-top:10px">Tick the small tasks as you go. Steps you've finished tick themselves off once Yoru Shift can see them. Need more detail? Read the <a href="${KIT}/blob/main/SETUP.md" target="_blank" rel="noopener">full guide</a>.</p>`}
 
-function overviewPane(){const t=D?(D.stats[D.stats.length-1]||{}):{},c=D?D.counts:{},S=D?D.settings:{};
+function overviewPane(){const t=D?(todayStats(D)||{}):{},c=D?D.counts:{},S=D?D.settings:{};
   const seq=['Contacted','Follow-up 1','Follow-up 2','Follow-up 3'].reduce((a,x)=>a+(c[x]||0),0);
   const live=s=>D?`<div class="ov-live">${s}</div>`:'';
   const G=[
@@ -1034,9 +1047,14 @@ $('q').oninput=renderLeads;
 setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})},1000);
 (function(){const q=new URLSearchParams(location.hash.slice(1));
   try{API=localStorage.getItem('ys_api')||'';KEY=localStorage.getItem('ys_key')||''}catch(e){}
-  if(q.get('api')||q.get('k')){API=q.get('api')||API;KEY=q.get('k')||KEY;try{localStorage.setItem('ys_api',API);localStorage.setItem('ys_key',KEY)}catch(e){};history.replaceState(null,'',location.pathname)}
-  if(!API||!KEY){lockScreen();let seen=1;try{seen=localStorage.getItem('ys_seen');localStorage.setItem('ys_seen','1')}catch(e){}if(!seen)show('guide');return}
-  load();setInterval(load,60000)})();
+  if(q.get('demo')){DEMO=true;API='demo';KEY='demo';$('pauseBanner').dataset.demo=1}
+  else if(q.get('api')||q.get('k')){const a=q.get('api')||'',k=(q.get('k')||'').toLowerCase();history.replaceState(null,'',location.pathname+(q.get('tab')?'#tab='+q.get('tab'):''));
+    if(!API_RE.test(a)||!/^[a-f0-9]{32}$/.test(k))toast('⚠️ That link is not a valid Yoru Shift link, so it was ignored.');
+    else if(!(API&&KEY&&(API!==a||KEY!==k)&&!confirm('This link connects this dashboard to a different Yoru Shift backend. Only continue if YOU made this link.\n\nSwitch?'))){API=a;KEY=k;try{localStorage.setItem('ys_api',API);localStorage.setItem('ys_key',KEY)}catch(e){}}}
+  const tab=q.get('tab')||'';if(tab)history.replaceState(null,'',location.pathname);
+  const goTab=()=>{if(tab==='overview'||tab==='setup'){GPANE=tab;show('guide')}else if(['floor','files','intray','desk','guide'].includes(tab))show(tab)};
+  if(!API||!KEY){lockScreen();let seen=1;try{seen=localStorage.getItem('ys_seen');localStorage.setItem('ys_seen','1')}catch(e){}if(!seen)show('guide');goTab();return}
+  load().then(goTab,()=>{});setInterval(load,60000)})();
 </script>
 </body>
 </html>

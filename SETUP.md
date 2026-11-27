@@ -1,105 +1,182 @@
-# Setting up your own Yoru Shift 夜シフト
+<div align="center">
 
-About 15 minutes. Everything is free and runs in **your own** Google account. You need:
+<img src="assets/banner.png" alt="Yoru Shift" width="100%">
 
-- A Google account (the Gmail address your emails will be sent from)
-- A GitHub account (to host the dashboard page)
-- Optional: a Telegram account (for nightly summaries and alerts)
+# 📖 Setting up your own Yoru Shift
+
+**About 15 minutes · free · no coding**
+
+[![Live demo](https://img.shields.io/badge/👀%20See%20it%20first-live%20demo-ff4f8b?style=for-the-badge&labelColor=1a1030)](https://maprem07.github.io/yoru-shift-kit/#demo=1)
+
+</div>
+
+> [!TIP]
+> **Prefer clicking along?** Once your dashboard is live (step 1), its **📖 Guide** tab walks you through everything else with buttons, checkboxes and tips. This page is the same guide in text form.
+
+**You need:** a Google account (the Gmail your emails will come from), a free GitHub account, and optionally Telegram.
 
 ---
 
-## 1. Put the dashboard on GitHub (3 min)
+## 1 · Get your own copy <sub>⏱ 3 min</sub>
 
-1. Click **Use this template → Create a new repository** at the top of this repo (or **Fork**).
-2. In your new repo: **Settings → Pages → Branch: `main` / root → Save**.
-3. After a minute your dashboard is live at `https://YOUR-NAME.github.io/REPO-NAME/`.
+<img src="chars/yuki_av.webp" width="56" align="left" alt="Yuki"> *"First, let's grab your very own copy of the office! ✨"*<br clear="left">
 
-## 2. Create the bot backend (5 min)
+1. At the top of [the repo](https://github.com/MAPrem07/yoru-shift-kit), click **Use this template → Create a new repository**.
+2. Give it any name, keep it **Public**, and click **Create repository**.
+3. In your new repo, open **⚙️ Settings → Pages**. Under **Branch**, pick **`main`** and **`/ (root)`**, then **Save**.
+4. About a minute later your dashboard is live at `https://YOUR-NAME.github.io/REPO-NAME/`. **Bookmark it!**
 
-1. Go to **https://script.google.com** → **New project**. Name it `Yoru Shift`.
-2. Delete what's in `Code.gs`, then paste in everything from [`backend/Code.gs`](backend/Code.gs).
-3. **Project Settings** (⚙️ on the left) → set **Time zone** to yours. The bots only send emails between 8 AM and 8 PM in this time zone.
-4. Back in the editor, pick **`setup`** in the function dropdown and press **Run**.
-   Google will ask for permissions (Gmail, Sheets, external requests). Click **Advanced → Go to Yoru Shift (unsafe) → Allow**.
-   It says "unsafe" only because you wrote the app yourself and Google hasn't reviewed it.
+## 2 · Add the bot brain <sub>⏱ 3 min</sub>
 
-## 3. Deploy it as a web app (2 min)
+<img src="chars/rin_av.webp" width="56" align="left" alt="Rin"> *"Now the brain of the office. It lives safely in your Google account."*<br clear="left">
 
-1. **Deploy → New deployment** → ⚙️ **Web app**.
-2. **Execute as: Me** · **Who has access: Anyone** → **Deploy**.
+1. Open [**Google Apps Script → New project**](https://script.google.com/home/projects/create). Sign in with the Gmail you'll send emails from.
+2. Delete everything in `Code.gs` and paste in **all** of [`backend/Code.gs`](backend/Code.gs). The dashboard's Guide has a **📋 Copy the bot script** button.
+3. Save (**Ctrl+S**).
+4. Click **⚙️ Project Settings** on the left and set your **Time zone**. Emails only go out from 8 AM to 8 PM in that zone.
 
-> "Anyone" only means the URL can be reached. Every request still needs your secret key.
+## 3 · Run setup <sub>⏱ 1 min</sub>
 
-## 4. Clock in (30 sec) 🎫
+<img src="chars/hana_av.webp" width="56" align="left" alt="Hana"> *"Press one button and I'll set up the whole office~ ♪"*<br clear="left">
 
-1. In the editor, pick **`clockIn`** in the function dropdown and press **Run**.
-2. The log prints your **clock-in code**, a single line. Copy it.
-3. Open your dashboard, paste it into the box and press **Clock in**. Done!
+1. In the function dropdown at the top of the editor, choose **`setup`** and click **▶ Run**.
+2. Click **Review permissions** and pick your account, then **Advanced → Go to Yoru Shift (unsafe) → Allow**.
+3. Wait for **Execution completed** in the log.
 
-Your browser remembers you, so you only do this once per device.
+> [!NOTE]
+> "Unsafe" only means Google hasn't reviewed an app *you* made. It runs in your account only. Setup creates a Google Sheet called **Yoru Shift — data** in your Drive, which is where your leads live.
 
-- **Phone or another computer?** On the dashboard's ⚙️ desk tab, press **📋 Copy my link** and open that link on the other device. It clocks you in instantly. Keep it private, because it works like a password.
-- **Already connected Telegram?** Send `/link` to your bot to get the clock-in code there.
-- **clockIn says "Deploy first"** even after deploying? Paste the **Web app URL** from the deploy window and the **key** from the log into the box together. The dashboard picks both out.
+## 4 · Open the office doors <sub>⏱ 1 min</sub>
 
-## 5. Add your free API keys (5 min)
+<img src="chars/mei_av.webp" width="56" align="left" alt="Mei"> *"\*yawn\* …next we let your dashboard talk to us."*<br clear="left">
 
-Go to the 🗄️ **desk** tab in the dashboard:
+1. Click **Deploy → New deployment**.
+2. Click ⚙️ next to "Select type" and choose **Web app**.
+3. Set **Execute as: Me** and **Who has access: Anyone**, then click **Deploy** (and **Authorize** if it asks).
 
-| Key | What it's for | Where to get it (free) |
+> [!IMPORTANT]
+> "Anyone" only means the link can be *reached*. Every request still needs your secret key, and the dashboard only ever talks to `script.google.com`.
+
+## 5 · Clock in 🎫 <sub>⏱ 30 sec</sub>
+
+1. Back in the editor, choose **`clockIn`** and click **▶ Run**.
+2. Copy the line it prints. It starts with `https://script.google.com/macros/s/` and ends with `#k=…`.
+3. Open your dashboard, paste it into the **🎫 Clock in** box and press **Clock in**.
+
+Your browser remembers you. On your **phone**, open the dashboard's ⚙️ desk tab, press **📋 Copy my link** and open that link on your phone.
+
+> [!WARNING]
+> Your clock-in code and device link work like a password. Don't post them anywhere public.
+
+## 6 · Add your free keys <sub>⏱ 5 min</sub>
+
+On the dashboard's **⚙️ desk** tab:
+
+| Key | What it's for | How to get it (free) |
 |---|---|---|
-| **Gemini** | Scores leads, writes emails, the girls' chat | https://aistudio.google.com/apikey |
-| **YouTube** | Yuki's YouTube search | Google Cloud Console → enable *YouTube Data API v3* → Credentials → API key |
-| **Telegram bot token** | Nightly report and alerts | Message **@BotFather** in Telegram → `/newbot` |
+| 🧠 **Gemini** | Scores leads, writes emails, powers the chat | [AI Studio](https://aistudio.google.com/apikey) → **Create API key** |
+| ▶️ **YouTube** | Lets Yuki search YouTube | [Google Cloud](https://console.cloud.google.com/apis/library/youtube.googleapis.com) → **Enable**, then **Credentials → Create credentials → API key** |
+| ✈️ **Telegram** <sub>(optional)</sub> | Nightly report and reply alerts | In Telegram, message **@BotFather** and send `/newbot` |
 
-For Telegram: after saving the token, open your new bot in Telegram, send `/start`, then press **✈️ Connect** in the dashboard.
+Paste the keys and press **🔑 Save**. To connect Telegram:
+
+1. Press **✈️ Connect**. The dashboard shows a one-time message like `/start AB12CD`.
+2. Send exactly that message to **your new bot** in a private chat.
+3. Press **✈️ Connect** again. Done!
 
 Without a Gemini key the bots still work, using simple built-in email templates.
 
-## 6. Fill in who you are, then switch Hana on
+## 7 · Tell the girls about you <sub>⏱ 3 min</sub>
 
-On the same desk tab:
+Still on the **⚙️ desk** tab:
 
-- **Name, Title, Portfolio link.**
-- **About you:** only true facts. The AI may use these in emails and **nothing else**.
-- **Postal address:** required by US anti-spam law (CAN-SPAM) for cold email.
-- **Keywords / countries / subscriber range:** who Yuki should look for.
+- **Name, Title, Portfolio link** go in every email signature.
+- **About you:** write only true facts. The AI may use these and *nothing else* about you.
+- **Postal address** is required for cold email under US anti-spam law (CAN-SPAM).
+- **Yuki's search:** keywords (who you want as clients), countries and subscriber range.
 
-Press 💾 **Save**. Hana (the email sender) starts **off** so nothing goes out before you're ready.
-Look at the 🗂️ files tab first, and when the leads look right, click Hana's lamp to put her on shift.
+Press **💾 Save**.
+
+## 8 · Check the leads, then wake Hana 💡
+
+1. On Yuki's desk, press **⚡** to hunt right away, or wait up to 2 hours.
+2. Look through the **🗂️ files** tab. Not quite right? Change the keywords.
+3. Happy? Click **Hana's lamp** on the office floor. She starts slowly and sends more each day.
+
+<div align="center">
+
+### 🎉 Your night shift is running!
+
+<img src="chars/yuki_av.webp" width="48"> <img src="chars/rin_av.webp" width="48"> <img src="chars/hana_av.webp" width="48"> <img src="chars/mei_av.webp" width="48">
+
+</div>
 
 ---
 
-## How it works
+## 🗺️ How the shift works
 
 | Girl | Job | Runs |
 |---|---|---|
-| 🔍 **Yuki** | Finds active YouTube channels, podcasts (with public contact emails) and remote job posts. Gemini scores each one 1–10. | every 2 h |
-| ✉️ **Hana** | Emails the best-scored new lead, one at a time, from your Gmail, within the daily cap. | every 10 min, 8 AM–8 PM |
-| 💤 **Mei** | Reads replies, sorts them (hot / call / price / not interested / stop), sends up to 3 polite follow-ups. | every 30 min |
-| 🗂️ **Rin** | Pauses mail if bounces spike, slowly raises the daily target when things are clean, sends the nightly report. | every 10 min |
+| 🔍 **Yuki** | Finds active YouTube channels, podcasts with public contact emails, and remote job posts. Gemini scores each one from 1 to 10, and leads that don't fit are remembered so they're never checked twice. | every 2 h |
+| ✉️ **Hana** | Emails the best-scored new lead from your Gmail, within the daily cap. A bad address is skipped and never blocks the queue. | every 10 min, 8 AM–8 PM |
+| 💤 **Mei** | Reads replies, ignores out-of-office auto-replies, sorts the real ones (hot, call, price, files, not interested, stop) and sends up to 3 follow-ups. She re-checks the inbox right before each one. | every 30 min |
+| 🗂️ **Rin** | Pauses mail if bounces spike, raises the target after clean days, reminds you about snoozed replies and sends the nightly report. | every 10 min |
 
 **Safety rails**
-- Warm-up: starts at `warmup_start` emails/day and grows by 2 per day, up to your target. There's a hard ceiling of **50/day**.
-- Every email ends with your name, your address and "reply *stop* and I won't email you again". Mei honours it automatically.
-- If more than 8% of today's emails bounce, Rin pauses mail and tells you.
+- **Warm-up:** starts at `warmup_start` emails a day and adds 2 a day up to your target. Hard ceiling of **50 a day**.
+- **Every email** ends with your name, your address, and "reply *stop* and I won't email you again".
+- **Bounce guard:** if more than 8% of today's emails bounce, Rin pauses all mail.
+- **AI budget:** Gemini is used at most `ai_daily_budget` times a day and at most 10 times per hunt, spaced out to stay inside the free tier.
 
-**Your data** is in a Google Sheet called *Yoru Shift — data* in your Drive (tabs: Leads, Approvals, Logs). You can edit it by hand.
+**Your data** lives in the Google Sheet *Yoru Shift — data* (tabs: Leads, Approvals, Logs), and you can edit it by hand.
 
-**Telegram commands:** `/report` `/pause` `/resume` `/link` (clock-in code) `/newkey` (new key, old one stops working)
+**Telegram commands:** `/report` · `/pause` · `/resume` · `/link` (your clock-in code) · `/newkey` (new key; the old one stops working)
 
-## Updating the backend later
+## 🔄 Updating later
 
-Paste the new `Code.gs` → **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
-The URL stays the same.
+1. Paste the new `Code.gs` over the old one.
+2. Go to **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
 
-## Troubleshooting
+Your URL and key stay the same. Pull the new `index.html` into your repo as well.
 
-- **"Key not valid"**: run `clockIn` in Apps Script for a fresh code, or send `/link` to your Telegram bot.
-- **"Could not reach that Web app URL"**: the deployment must be *Who has access: Anyone*, and the URL must end in `/exec`.
-- **Nothing happening**: check the **Logs** tab in the sheet, and *Triggers* (⏰) in Apps Script. Run `setup` again to recreate the 10-minute timer.
-- **Gmail limits**: a normal Gmail account can send about 100 emails a day in total, so keep `max_daily` well under that.
+## 🧯 Troubleshooting
 
-## Be a good sender
+<details>
+<summary><b>"Key not valid" on the dashboard</b></summary>
 
-Cold email is legal in most places when it's honest, relevant and easy to opt out of. Only target businesses or creators who'd plausibly want your service, never buy lists, and check your local rules (for example GDPR in the EU/UK).
+Run `clockIn` in Apps Script for a fresh code, or send `/link` to your Telegram bot.
+</details>
+
+<details>
+<summary><b>"Could not reach that Web app URL"</b></summary>
+
+The deployment must be **Who has access: Anyone**, and the URL must end in `/exec`.
+</details>
+
+<details>
+<summary><b><code>clockIn</code> says "Deploy first", even though I deployed</b></summary>
+
+Paste the **Web app URL** from the deploy window and the **key** from the log into the clock-in box together. After you've clocked in once, `clockIn` and `/link` work on their own.
+</details>
+
+<details>
+<summary><b>Nothing is happening</b></summary>
+
+Check the **Logs** tab in your Sheet and the ⏰ **Triggers** page in Apps Script. Running `setup` again recreates the 10-minute timer. It never deletes your data.
+</details>
+
+<details>
+<summary><b>"The office is busy. Try again in a minute."</b></summary>
+
+A bot is mid-run (a hunt can take a minute or two). Wait a moment and press the button again.
+</details>
+
+<details>
+<summary><b>Gmail sending limits</b></summary>
+
+A normal Gmail account can send about 100 emails a day in total, so keep `max_daily` well under that. Google Workspace accounts allow more.
+</details>
+
+## 🤝 Be a good sender
+
+Cold email is legal in most places when it's honest, relevant and easy to opt out of. Only target businesses or creators who'd plausibly want your service, never buy lists, and check your local rules (for example GDPR in the EU and UK).

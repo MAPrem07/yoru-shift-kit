@@ -38,7 +38,7 @@ var DEFAULTS = {
 
 var LEAD_COLS = ['id', 'created', 'source', 'name', 'first_name', 'email', 'url', 'country', 'subs', 'score', 'reason', 'hook',
   'status', 'thread_id', 'msg_count', 'last_contact', 'next_action', 'notes', 'key'];
-var APPR_COLS = ['id', 'created', 'leadId', 'lead', 'type', 'message', 'status'];
+var APPR_COLS = ['id', 'created', 'leadId', 'lead', 'type', 'message', 'status', 'wake'];
 var LOG_COLS = ['time', 'bot', 'level', 'msg'];
 
 /* ============================== setup ============================== */
@@ -84,11 +84,12 @@ function clockIn() {
     'Then run clockIn again.\n\nOr paste these two into the dashboard together:\n  1) the Web app URL from the deploy window\n  2) your key: ' + props().getProperty('ACCESS_KEY') + '\n');
 }
 
-/** Web app URL + key in one line, or '' if the script isn't deployed yet. */
+/** Web app URL + key in one line, or '' if we don't know the /exec URL yet. */
 function clockInCode_() {
   var url = '';
   try { url = ScriptApp.getService().getUrl() || ''; } catch (e) { }
-  if (!/\/exec$/.test(url)) return '';
+  if (!WEBAPP_RE.test(url)) url = props().getProperty('WEBAPP_URL') || '';
+  if (!WEBAPP_RE.test(url)) return '';
   return url + '#k=' + props().getProperty('ACCESS_KEY');
 }
 
@@ -104,18 +105,26 @@ function doGet() {
   return ContentService.createTextOutput('Yoru Shift backend is running. Open your dashboard to use it.');
 }
 
+var READ_ONLY = { getDashboard: 1, getConversation: 1 };
+var WEBAPP_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+
 function doPost(e) {
-  var out;
+  var out, lock = null;
   try {
-    var body = JSON.parse(e.postData.contents);
-    var key = props().getProperty('ACCESS_KEY');
+    var body = JSON.parse(e.postData.contents), p = props();
+    var key = p.getProperty('ACCESS_KEY');
     if (!key || String(body.k || '') !== key) throw new Error('Unauthorized');
     var fn = API[body.fn];
     if (!fn) throw new Error('Unknown action');
+    // Remember our own /exec URL (sent by the dashboard) so clockIn and /link always work.
+    if (typeof body.u === 'string' && WEBAPP_RE.test(body.u) && p.getProperty('WEBAPP_URL') !== body.u) p.setProperty('WEBAPP_URL', body.u);
+    // Anything that changes data waits its turn, so the timer and the dashboard never double-send.
+    if (!READ_ONLY[body.fn]) { lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) throw new Error('The office is busy. Try again in a minute.'); }
+    startClock_();
     out = { ok: true, data: fn.apply(null, body.args || []) };
   } catch (err) {
     out = { ok: false, error: String(err.message || err) };
-  }
+  } finally { if (lock) try { lock.releaseLock(); } catch (x) { } }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -142,12 +151,14 @@ function dashboard_() {
   var leads = readTable_('Leads'), counts = {};
   leads.forEach(function (l) { counts[l.status] = (counts[l.status] || 0) + 1; });
   leads.sort(function (a, b) { return num(b.created) - num(a.created); });
+  var live = leads.filter(function (l) { return l.status !== 'Skipped'; }), skipped = leads.filter(function (l) { return l.status === 'Skipped'; });
   var p = props(), bots = botState_();
   return {
-    total: leads.length,
-    leads: leads.slice(0, 600).map(function (l) {
+    total: live.length,
+    today: dayKey_(),
+    leads: live.slice(0, 600).concat(skipped.slice(0, 100)).map(function (l) {
       return { id: l.id, name: l.name, email: l.email, url: l.url, reason: l.reason, score: num(l.score) || '', subs: num(l.subs) || '',
-        status: l.status, thread_id: l.thread_id, next_action: num(l.next_action) || '', notes: l.notes, source: l.source };
+        status: l.status, thread_id: l.thread_id ? 1 : '', next_action: num(l.next_action) || '', notes: l.notes, source: l.source };
     }),
     counts: counts,
     approvals: readTable_('Approvals').filter(function (a) { return a.status === 'open'; })
@@ -163,35 +174,41 @@ function dashboard_() {
 }
 
 function conversation_(id) {
-  var l = findLead_(id);
-  if (!l || !l.thread_id) return [];
-  try {
-    return GmailApp.getThreadById(l.thread_id).getMessages().map(function (m) {
-      return { from: m.getFrom(), date: m.getDate().getTime(), body: cleanBody_(m.getPlainBody()).slice(0, 4000) };
-    });
-  } catch (e) { return []; }
+  var l = findLead_(id), out = [];
+  if (!l) return out;
+  threadsOf_(l).forEach(function (tid) {
+    try {
+      GmailApp.getThreadById(tid).getMessages().forEach(function (m) {
+        out.push({ from: m.getFrom(), date: m.getDate().getTime(), body: cleanBody_(m.getPlainBody()).slice(0, 4000) });
+      });
+    } catch (e) { }
+  });
+  return out.sort(function (a, b) { return a.date - b.date; });
 }
 
 /* ============================== scheduler ============================== */
 
-/** Runs every 10 minutes. Each bot decides whether it is due. */
+/** Runs every 10 minutes. Each bot decides whether it is due; stops early to stay inside Google's 6-minute limit. */
 function tick() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
   try {
+    startClock_();
     var bots = botState_(), now = Date.now();
-    BOTS.forEach(function (b) {
-      var st = bots[b] || {};
+    for (var i = 0; i < BOTS.length; i++) {
+      var b = BOTS[i], st = bots[b] || {};
+      if (timeUp_()) break;
       if (st.on && now - (st.lastRun || 0) >= (BOT_EVERY_MIN[b] - 1) * 60000) runBot_(b, false);
-    });
+    }
   } finally { lock.releaseLock(); }
 }
 
 function runBot_(bot, manual) {
   var fn = { hunter: hunt_, outreach: outreach_, inbox: inbox_, manager: manager_ }[bot];
   if (!fn) throw new Error('Unknown bot');
-  try { fn(manual); } catch (e) { log_(bot, 'ERROR', String(e.message || e).slice(0, 300)); }
+  // Mark the run first, so a run that times out isn't retried every 10 minutes.
   var s = botState_(); s[bot] = s[bot] || {}; s[bot].lastRun = Date.now(); props().setProperty('BOTS', JSON.stringify(s));
+  try { fn(manual); } catch (e) { log_(bot, 'ERROR', String(e.message || e).slice(0, 300)); }
 }
 
 function setBot_(bot, on) {
@@ -202,23 +219,24 @@ function setBot_(bot, on) {
 /* ============================== Yuki: hunter ============================== */
 
 function hunt_() {
-  var s = settings(), found = 0;
+  var s = settings(), found = 0, run = { judged: 0, skipped: 0, stop: false };
   var known = knownKeys_();
   var kws = list_(s.keywords);
   if (!kws.length) { log_('hunter', 'WARN', 'No keywords set.'); return; }
   var day = Math.floor(Date.now() / 864e5);
   var pick = [kws[day % kws.length], kws[(day * 7 + new Date().getHours()) % kws.length]].filter(uniq_);
 
-  if (props().getProperty('YT_API_KEY')) pick.forEach(function (kw) { found += huntYouTube_(kw, s, known); });
+  if (props().getProperty('YT_API_KEY')) pick.forEach(function (kw) { if (!run.stop) found += huntYouTube_(kw, s, known, run); });
   else log_('hunter', 'WARN', 'No YouTube key — skipping YouTube.');
-  if (s.podcasts === 'ON') found += huntPodcasts_(pick[0], s, known);
-  if (s.job_boards === 'ON') found += huntJobs_(s, known);
+  if (s.podcasts === 'ON' && !run.stop) found += huntPodcasts_(pick[0], s, known, run);
+  if (s.job_boards === 'ON' && !timeUp_()) found += huntJobs_(s, known);
 
   bump_('found', found);
-  log_('hunter', 'INFO', found ? 'Found ' + found + ' new lead' + (found > 1 ? 's' : '') + ' (' + pick.join(', ') + ').' : 'Nothing new this round (' + pick.join(', ') + ').');
+  log_('hunter', 'INFO', (found ? 'Found ' + found + ' new lead' + (found > 1 ? 's' : '') : 'Nothing new this round') + ' (' + pick.join(', ') + ')' +
+    (run.skipped ? ' · ' + run.skipped + ' didn\'t fit' : '') + (run.stop ? ' · paused early, more next round' : '') + '.');
 }
 
-function huntYouTube_(kw, s, known) {
+function huntYouTube_(kw, s, known, run) {
   var after = new Date(Date.now() - 30 * 864e5).toISOString();
   var res = yt_('search', { part: 'snippet', type: 'video', q: kw, maxResults: 25, publishedAfter: after, order: 'relevance' });
   var ids = (res.items || []).map(function (i) { return i.snippet.channelId; }).filter(uniq_)
@@ -227,20 +245,22 @@ function huntYouTube_(kw, s, known) {
   var ch = yt_('channels', { part: 'snippet,statistics,contentDetails', id: ids.join(',') }).items || [];
   var countries = list_(s.countries).map(function (c) { return c.toUpperCase(); });
   var n = 0;
-  ch.forEach(function (c) {
-    var subs = num(c.statistics.subscriberCount), country = (c.snippet.country || '').toUpperCase();
-    if (subs < num(s.min_subs) || subs > num(s.max_subs)) return;
-    if (countries.length && country && countries.indexOf(country) < 0) return;
+  for (var i = 0; i < ch.length && !run.stop; i++) {
+    if (timeUp_()) { run.stop = true; break; }
+    var c = ch[i], subs = num(c.statistics.subscriberCount), country = (c.snippet.country || '').toUpperCase();
+    if (subs < num(s.min_subs) || subs > num(s.max_subs)) continue;
+    if (countries.length && country && countries.indexOf(country) < 0) continue;
+    var lead = { source: 'YouTube', name: c.snippet.title, url: 'https://www.youtube.com/channel/' + c.id, country: country, subs: subs, key: 'yt:' + c.id };
     var uploads = recentUploads_(c.contentDetails.relatedPlaylists.uploads);
-    if (uploads.count < num(s.min_uploads_30d)) return;
+    if (uploads.count < num(s.min_uploads_30d)) { skipLead_(lead, 'Not posting often enough', known, run); continue; }
     var desc = c.snippet.description || '', email = findEmail_(desc);
-    if (email && known['em:' + email]) return;
-    var lead = { source: 'YouTube', name: c.snippet.title, url: 'https://www.youtube.com/channel/' + c.id, country: country, subs: subs,
-      email: email, key: 'yt:' + c.id };
-    var judged = judge_(lead, 'YouTube channel. Description: ' + desc.slice(0, 600) + '\nRecent videos: ' + uploads.titles.join(' | '), s);
-    if (judged.score < num(s.min_ai_score)) { known[lead.key] = 1; return; }
+    if (email && known['em:' + email]) continue;
+    lead.email = email;
+    var judged = judge_(lead, 'YouTube channel. Description: ' + desc.slice(0, 600) + '\nRecent videos: ' + uploads.titles.join(' | '), s, run);
+    if (!judged) break;
+    if (judged.score < num(s.min_ai_score)) { skipLead_(lead, 'Fit ' + judged.score + '/10: ' + judged.reason, known, run); continue; }
     saveNewLead_(lead, judged, known); n++;
-  });
+  }
   return n;
 }
 
@@ -252,22 +272,25 @@ function recentUploads_(playlist) {
   } catch (e) { return { count: 0, titles: [] }; }
 }
 
-function huntPodcasts_(kw, s, known) {
+function huntPodcasts_(kw, s, known, run) {
   var r = fetchJson_('https://itunes.apple.com/search?media=podcast&limit=15&term=' + encodeURIComponent(kw));
-  var n = 0;
-  ((r && r.results) || []).forEach(function (p) {
-    if (n >= 5 || !p.feedUrl) return;
-    var key = 'pod:' + p.collectionId; if (known[key]) return;
-    known[key] = 1;
-    var xml = fetchText_(p.feedUrl); if (!xml) return;
+  var list = (r && r.results) || [], n = 0;
+  for (var i = 0; i < list.length && n < 5 && !run.stop; i++) {
+    if (timeUp_()) { run.stop = true; break; }
+    var p = list[i]; if (!p.feedUrl) continue;
+    var key = 'pod:' + p.collectionId; if (known[key]) continue;
+    var lead = { source: 'Podcast', name: p.collectionName, url: p.collectionViewUrl, country: p.country || '', key: key };
+    var xml = fetchText_(p.feedUrl); if (!xml) continue;
     var m = xml.match(/<itunes:email>\s*([^<\s]+)\s*<\/itunes:email>/i), email = m ? m[1].toLowerCase() : '';
-    if (!email || known['em:' + email]) return;
+    if (!validEmail_(email)) { skipLead_(lead, 'No public email', known, run); continue; }
+    if (known['em:' + email]) continue;
     var owner = (xml.match(/<itunes:name>\s*([^<]+)<\/itunes:name>/i) || [])[1] || '';
-    var lead = { source: 'Podcast', name: p.collectionName, first_name: owner.split(/\s+/)[0] || '', url: p.collectionViewUrl, country: p.country || '', email: email, key: key };
-    var judged = judge_(lead, 'Podcast by ' + (p.artistName || owner) + '. Genre: ' + (p.primaryGenreName || '') + '. Episodes: ' + (p.trackCount || '?'), s);
-    if (judged.score < num(s.min_ai_score)) return;
+    lead.email = email; lead.first_name = owner.split(/\s+/)[0] || '';
+    var judged = judge_(lead, 'Podcast by ' + (p.artistName || owner) + '. Genre: ' + (p.primaryGenreName || '') + '. Episodes: ' + (p.trackCount || '?'), s, run);
+    if (!judged) break;
+    if (judged.score < num(s.min_ai_score)) { skipLead_(lead, 'Fit ' + judged.score + '/10: ' + judged.reason, known, run); continue; }
     saveNewLead_(lead, judged, known); n++;
-  });
+  }
   return n;
 }
 
@@ -288,14 +311,27 @@ function huntJobs_(s, known) {
   return n;
 }
 
-/** Asks Gemini whether a lead fits. Falls back to a neutral score with no AI. */
-function judge_(lead, context, s) {
+/**
+ * Asks Gemini whether a lead fits. Returns null when the AI can't be used right now
+ * (per-run limit, daily budget or an error), so the hunt stops and tries again next round.
+ * With no Gemini key at all, leads that pass your filters get a neutral score.
+ */
+function judge_(lead, context, s, run) {
+  if (!props().getProperty('GEMINI_API_KEY')) return { score: Math.max(6, num(s.min_ai_score)), reason: 'Matched your filters (no AI)', hook: '', first_name: '' };
+  if (run.judged >= HUNT_AI_MAX) { run.stop = true; return null; }
+  run.judged++;
   var r = ai_('You help a freelancer find clients.\nFreelancer: ' + (s.sender_title || '') + '. About them: ' + (s.about_me || '(not given)') +
     '\nPossible client: ' + lead.name + ' (' + lead.source + ', ' + (lead.subs || '?') + ' subscribers, country ' + (lead.country || '?') + ')\n' + context +
     '\n\nReturn JSON: {"score": 1-10 how likely they need and can pay for this freelancer, "reason": "max 12 words", ' +
     '"hook": "one specific, true detail about their recent content to mention in an email, max 20 words", "first_name": "creator first name if obvious, else empty"}', true);
-  if (!r) return { score: 6, reason: 'Matched your filters', hook: '', first_name: '' };
+  if (!r) { run.stop = true; return null; }
   return { score: Math.max(1, Math.min(10, num(r.score) || 5)), reason: String(r.reason || ''), hook: String(r.hook || ''), first_name: String(r.first_name || '') };
+}
+
+/** Remembers a lead that didn't fit, so it's never fetched or judged again. */
+function skipLead_(lead, why, known, run) {
+  saveNewLead_(lead, { score: '', reason: why, hook: '', first_name: '' }, known, 'Skipped');
+  run.skipped++;
 }
 
 function saveNewLead_(lead, judged, known, forceStatus) {
@@ -329,16 +365,28 @@ function outreach_(manual) {
   var lead = readTable_('Leads').filter(function (l) { return l.status === 'New' && l.email; })
     .sort(function (a, b) { return num(b.score) - num(a.score); })[0];
   if (!lead) { if (manual) log_('outreach', 'INFO', 'Queue is empty.'); return; }
+  if (!validEmail_(lead.email)) { failLead_(lead, 'Not a valid email address'); return; }
 
-  var mail = writeFirstEmail_(lead, s);
+  var mail = writeFirstEmail_(lead, s), draft = null, msg;
   var opts = {}; if (s.sender_name) opts.name = s.sender_name;
-  var draft = GmailApp.createDraft(lead.email, mail.subject, mail.body + footer_(s), opts);
-  var msg = draft.send(), thread = msg.getThread();
+  try {
+    draft = GmailApp.createDraft(lead.email, mail.subject, mail.body + footer_(s), opts);
+    msg = draft.send();
+  } catch (e) {
+    try { if (draft) draft.deleteDraft(); } catch (x) { }
+    failLead_(lead, 'Gmail refused to send: ' + String(e.message || e).slice(0, 120)); return;
+  }
   var p = props(); if (!p.getProperty('FIRST_SEND')) p.setProperty('FIRST_SEND', String(Date.now()));
-  updateLead_(lead.id, { status: 'Contacted', thread_id: thread.getId(), msg_count: thread.getMessageCount(), last_contact: Date.now(),
+  updateLead_(lead.id, { status: 'Contacted', thread_id: msg.getThread().getId(), msg_count: 0, last_contact: Date.now(),
     next_action: Date.now() + gap_(s, 0) * 864e5 });
   bump_('sent', 1);
   log_('outreach', 'INFO', 'Emailed ' + lead.name + '.');
+}
+
+/** Moves a lead that can't be emailed out of the queue, so it never blocks the others. */
+function failLead_(lead, why) {
+  updateLead_(lead.id, { status: 'Skipped', next_action: '', notes: ((lead.notes ? lead.notes + '\n' : '') + '⚠️ ' + why).slice(-1500) });
+  log_('outreach', 'WARN', 'Skipped ' + lead.name + ': ' + why);
 }
 
 function writeFirstEmail_(lead, s) {
@@ -371,33 +419,50 @@ function footer_(s) {
 /* ============================== Mei: inbox + follow-ups ============================== */
 
 function inbox_() {
-  var s = settings(), me = Session.getEffectiveUser().getEmail().toLowerCase();
-  var leads = readTable_('Leads').filter(function (l) { return l.thread_id && ACTIVE.indexOf(l.status) >= 0; })
-    .sort(function (a, b) { return num(b.last_contact) - num(a.last_contact); }).slice(0, 80);
-  var replies = 0, bounces = 0;
+  var s = settings(), me = myEmail_(), stats = { replies: 0, bounces: 0 };
+  var all = readTable_('Leads').filter(function (l) { return l.thread_id && ACTIVE.indexOf(l.status) >= 0; });
+  // Everyone still in the email sequence is always checked; then the most recent of the rest.
+  var seq = all.filter(function (l) { return SEQ.indexOf(l.status) >= 0; });
+  var rest = all.filter(function (l) { return SEQ.indexOf(l.status) < 0; }).sort(function (a, b) { return num(b.last_contact) - num(a.last_contact); }).slice(0, 60);
+  var list = seq.concat(rest), checked = 0;
+  for (var i = 0; i < list.length && !timeUp_(); i++) { checkThreads_(list[i], me, s, stats); checked++; }
 
-  leads.forEach(function (l) {
-    var th; try { th = GmailApp.getThreadById(l.thread_id); } catch (e) { return; }
-    if (!th) return;
-    var count = th.getMessageCount();
-    if (count <= num(l.msg_count)) return;
-    var msgs = th.getMessages().slice(num(l.msg_count));
-    var theirs = msgs.filter(function (m) { return m.getFrom().toLowerCase().indexOf(me) < 0; });
-    if (!theirs.length) { updateLead_(l.id, { msg_count: count }); return; }
-    var last = theirs[theirs.length - 1], from = last.getFrom().toLowerCase();
-    if (/mailer-daemon|postmaster|mail delivery/.test(from)) {
-      bounces++; updateLead_(l.id, { status: 'Bounced', msg_count: count, next_action: '' });
-      log_('inbox', 'WARN', 'Bounced: ' + l.name); return;
-    }
-    replies++;
-    handleReply_(l, cleanBody_(last.getPlainBody()), count, s);
+  stats.bounces += catchStrayBounces_();
+  var fu = timeUp_() ? 0 : followUps_(s, me, stats);
+  if (stats.replies) bump_('replies', stats.replies);
+  if (stats.bounces) bump_('bounces', stats.bounces);
+  log_('inbox', 'INFO', 'Checked ' + checked + ' lead' + (checked === 1 ? '' : 's') + ' · ' + stats.replies + ' repl' + (stats.replies === 1 ? 'y' : 'ies') + ' · ' + fu + ' follow-up' + (fu === 1 ? '' : 's') + '.');
+}
+
+/**
+ * Looks for NEW messages from the lead (never our own) across all of the lead's threads.
+ * msg_count = how many of THEIR messages we've already handled. Returns 'reply', 'bounce' or 'none'.
+ */
+function checkThreads_(l, me, s, stats) {
+  var theirs = [];
+  threadsOf_(l).forEach(function (tid) {
+    try { GmailApp.getThreadById(tid).getMessages().forEach(function (m) { if (m.getFrom().toLowerCase().indexOf(me) < 0) theirs.push(m); }); } catch (e) { }
   });
+  var seen = num(l.msg_count);
+  if (theirs.length <= seen) return 'none';
+  theirs.sort(function (a, b) { return a.getDate().getTime() - b.getDate().getTime(); });
+  var fresh = theirs.slice(seen);
+  if (fresh.some(function (m) { return /mailer-daemon|postmaster|mail delivery/i.test(m.getFrom()); })) {
+    updateLead_(l.id, { status: 'Bounced', msg_count: theirs.length, next_action: '' });
+    log_('inbox', 'WARN', 'Bounced: ' + l.name); stats.bounces++; return 'bounce';
+  }
+  var real = fresh.filter(function (m) { return !isAutoReply_(m); });
+  if (!real.length) { updateLead_(l.id, { msg_count: theirs.length }); log_('inbox', 'INFO', 'Auto-reply from ' + l.name + ' (ignored).'); return 'none'; }
+  stats.replies++;
+  handleReply_(l, cleanBody_(real[real.length - 1].getPlainBody()), theirs.length, s);
+  return 'reply';
+}
 
-  bounces += catchStrayBounces_();
-  if (replies) bump_('replies', replies);
-  if (bounces) bump_('bounces', bounces);
-  var fu = followUps_(s);
-  log_('inbox', 'INFO', 'Checked ' + leads.length + ' threads · ' + replies + ' repl' + (replies === 1 ? 'y' : 'ies') + ' · ' + fu + ' follow-up' + (fu === 1 ? '' : 's') + '.');
+function isAutoReply_(m) {
+  var subj = ''; try { subj = m.getSubject() || ''; } catch (e) { }
+  if (/out of (the )?office|automatic reply|auto(-| )?reply|autoreply|away from (my|the) (desk|office)|on (vacation|holiday|leave)/i.test(subj)) return true;
+  try { var h = m.getHeader('Auto-Submitted'); if (h && !/^\s*no\s*$/i.test(h)) return true; } catch (e) { }
+  return false;
 }
 
 function handleReply_(l, body, count, s) {
@@ -412,7 +477,7 @@ function handleReply_(l, body, count, s) {
   log_('inbox', 'INFO', l.name + ' replied → ' + status + '.');
   if (['hot', 'call', 'price', 'footage', 'question'].indexOf(cat) >= 0) {
     var type = { call: 'call', price: 'price', footage: 'footage' }[cat] || 'reply';
-    appendRow_('Approvals', APPR_COLS, { id: 'A' + Date.now().toString(36), created: Date.now(), leadId: l.id, lead: l.name, type: type, message: sum, status: 'open' });
+    appendRow_('Approvals', APPR_COLS, { id: 'A' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), created: Date.now(), leadId: l.id, lead: l.name, type: type, message: sum, status: 'open' });
     tg_('✋ ' + l.name + ' replied (' + cat + '):\n' + sum);
   }
 }
@@ -422,42 +487,59 @@ function guessCategory_(b) {
   if (/\b(stop|unsubscribe|remove me)\b/.test(b)) return 'opt_out';
   if (/not interested|no thanks|no thank you/.test(b)) return 'not_interested';
   if (/\b(call|zoom|meet|chat)\b/.test(b)) return 'call';
-  if (/\b(price|rate|cost|how much|budget)\b/.test(b)) return 'price';
-  return 'hot';
+  if (/\b(price|rate|rates|cost|how much|budget)\b/.test(b)) return 'price';
+  return 'question';  // unsure → it lands in "Needs you" for a human to read
 }
 
 function catchStrayBounces_() {
   var n = 0;
   try {
+    var bounced = {};
     GmailApp.search('from:(mailer-daemon OR postmaster) newer_than:2d', 0, 20).forEach(function (th) {
-      var body = th.getMessages().map(function (m) { return m.getPlainBody(); }).join(' ').toLowerCase();
-      readTable_('Leads').forEach(function (l) {
-        if (l.email && SEQ.indexOf(l.status) >= 0 && body.indexOf(l.email.toLowerCase()) >= 0) {
-          updateLead_(l.id, { status: 'Bounced', next_action: '' }); log_('inbox', 'WARN', 'Bounced: ' + l.name); n++;
-        }
-      });
+      th.getMessages().forEach(function (m) { (m.getPlainBody().match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/ig) || []).forEach(function (e) { bounced[e.toLowerCase()] = 1; }); });
+    });
+    readTable_('Leads').forEach(function (l) {
+      if (l.email && SEQ.indexOf(l.status) >= 0 && bounced[String(l.email).toLowerCase()]) {
+        updateLead_(l.id, { status: 'Bounced', next_action: '' }); log_('inbox', 'WARN', 'Bounced: ' + l.name); n++;
+      }
     });
   } catch (e) { }
   return n;
 }
 
-function followUps_(s) {
+function followUps_(s, me, stats) {
   if (s.paused_reason) return 0;
   var h = new Date().getHours(); if (h < SEND_HOURS[0] || h > SEND_HOURS[1]) return 0;
   var now = Date.now(), n = 0;
   var due = readTable_('Leads').filter(function (l) { return SEQ.indexOf(l.status) >= 0 && num(l.next_action) && num(l.next_action) <= now; });
-  for (var i = 0; i < due.length; i++) {
+  for (var i = 0; i < due.length && !timeUp_(); i++) {
     var t = today_(); if ((t.sent || 0) + (t.followups || 0) >= cap_()) break;
     var l = due[i], step = SEQ.indexOf(l.status);  // 0 = first email sent
+    // Last look before writing: never follow up on someone who just replied (or bounced).
+    if (checkThreads_(l, me, s, stats) !== 'none') continue;
     if (step >= 3) { updateLead_(l.id, { status: 'No Reply', next_action: '' }); continue; }
-    var th; try { th = GmailApp.getThreadById(l.thread_id); } catch (e) { continue; }
-    if (!th) continue;
-    var text = writeFollowUp_(l, step + 1, s);
-    th.reply(text + footer_(s));
-    updateLead_(l.id, { status: SEQ[step + 1], msg_count: th.getMessageCount() + 1, last_contact: now, next_action: now + gap_(s, step + 1) * 864e5 });
+    var ids = threadsOf_(l), th = null; try { th = GmailApp.getThreadById(ids[0]); } catch (e) { }
+    var subj = (th && th.getFirstMessageSubject()) || ('quick idea for ' + l.name);
+    var opts = {}; if (s.sender_name) opts.name = s.sender_name;
+    try {
+      // Sent straight TO the lead (GmailThread.reply would answer our own last message, i.e. us).
+      GmailApp.sendEmail(l.email, /^re:/i.test(subj) ? subj : 'Re: ' + subj, writeFollowUp_(l, step + 1, s) + footer_(s), opts);
+    } catch (e) { failLead_(l, 'Follow-up failed: ' + String(e.message || e).slice(0, 120)); continue; }
+    var tid = findSentThread_(l.email, subj);
+    if (tid && ids.indexOf(tid) < 0) ids.push(tid);
+    updateLead_(l.id, { status: SEQ[step + 1], thread_id: ids.join(','), last_contact: now, next_action: now + gap_(s, step + 1) * 864e5 });
     bump_('followups', 1); n++;
   }
   return n;
+}
+
+/** Finds the thread Gmail put our follow-up in (usually the original one). */
+function findSentThread_(email, subj) {
+  try {
+    var q = 'in:sent to:' + email + ' newer_than:1d subject:"' + String(subj).replace(/^re:\s*/i, '').replace(/"/g, '') + '"';
+    var th = GmailApp.search(q, 0, 1)[0];
+    return th ? th.getId() : '';
+  } catch (e) { return ''; }
 }
 
 function writeFollowUp_(l, n, s) {
@@ -478,7 +560,8 @@ function manager_(manual) {
   telegramPoll_();
 
   // Pause mail if bounces spike.
-  if (!s.paused_reason && (t.bounces || 0) >= 3 && (t.bounces || 0) / Math.max(1, (t.sent || 0)) > 0.08) {
+  var mailed = (t.sent || 0) + (t.followups || 0);
+  if (!s.paused_reason && (t.bounces || 0) >= 3 && (t.bounces || 0) / Math.max(1, mailed) > 0.08) {
     s.paused_reason = 'Bounce rate is high today (' + t.bounces + ' bounces). Check your lead list, then resume.';
     saveSettings_(s); log_('manager', 'WARN', s.paused_reason); tg_('🛑 ' + s.paused_reason);
   }
@@ -486,14 +569,22 @@ function manager_(manual) {
   // Auto-scale once a day: raise the target when the last 3 days went cleanly.
   var p = props(), d = dayKey_();
   if (s.auto_scale === 'ON' && p.getProperty('LAST_SCALE') !== d && new Date().getHours() >= 20) {
-    var last3 = stats.slice(-4, -1);
-    var sent = last3.reduce(function (a, x) { return a + (x.sent || 0); }, 0), bnc = last3.reduce(function (a, x) { return a + (x.bounces || 0); }, 0);
+    var last3 = stats.filter(function (x) { return x.date !== d; }).slice(-3);
+    var sent = last3.reduce(function (a, x) { return a + (x.sent || 0) + (x.followups || 0); }, 0), bnc = last3.reduce(function (a, x) { return a + (x.bounces || 0); }, 0);
     if (last3.length === 3 && sent >= num(s.daily_target) * 2.5 && bnc / Math.max(1, sent) < 0.03 && num(s.daily_target) < Math.min(50, num(s.max_daily))) {
       s.daily_target = String(Math.min(Math.min(50, num(s.max_daily)), num(s.daily_target) + 2)); saveSettings_(s);
-      log_('manager', 'INFO', 'Clean week — raised daily target to ' + s.daily_target + '.');
+      log_('manager', 'INFO', 'Clean run — raised daily target to ' + s.daily_target + '.');
     }
     p.setProperty('LAST_SCALE', d);
   }
+
+  // Wake up approvals you snoozed with "next week".
+  readTable_('Approvals').forEach(function (a) {
+    if (a.status === 'snoozed' && num(a.wake) && num(a.wake) <= Date.now()) {
+      updateRow_('Approvals', APPR_COLS, a.id, { status: 'open', created: Date.now() });
+      tg_('⏰ Reminder: ' + a.lead + ' — ' + a.message);
+    }
+  });
 
   // Nightly summary.
   if (new Date().getHours() === num(s.summary_hour) && p.getProperty('LAST_SUMMARY') !== d) {
@@ -522,34 +613,48 @@ function tg_(text, chat) {
   return r.getResponseCode() === 200;
 }
 
+/**
+ * Pairs Telegram with a one-time code, so only YOU can connect:
+ * first press → we show a code; you send "/start CODE" to your bot in a private chat; press Connect again.
+ */
 function connectTelegram_() {
   var p = props(), tok = p.getProperty('TG_BOT_TOKEN');
   if (!tok) return '⚠️ Save your Telegram bot token first.';
   var r = fetchJson_('https://api.telegram.org/bot' + tok + '/getUpdates');
   if (!r || !r.ok) return '⚠️ Telegram said no — check the token.';
-  var msgs = r.result.filter(function (u) { return u.message && u.message.chat; });
-  if (!msgs.length) return '✈️ Send /start to your bot in Telegram, then press Connect again.';
-  var last = msgs[msgs.length - 1];
-  p.setProperty('TG_CHAT_ID', String(last.message.chat.id));
-  p.setProperty('TG_OFFSET', String(r.result[r.result.length - 1].update_id + 1));
-  tg_('✈️ Yoru Shift connected! Commands: /report /pause /resume /link /newkey');
-  return '✈️ Connected to Telegram!';
+  var code = p.getProperty('TG_PAIR');
+  if (code) {
+    var hit = r.result.filter(function (u) {
+      return u.message && u.message.chat && u.message.chat.type === 'private' && String(u.message.text || '').trim() === '/start ' + code;
+    }).pop();
+    if (hit) {
+      p.setProperty('TG_CHAT_ID', String(hit.message.chat.id));
+      p.deleteProperty('TG_PAIR');
+      if (r.result.length) p.setProperty('TG_OFFSET', String(r.result[r.result.length - 1].update_id + 1));
+      tg_('✈️ Yoru Shift connected! Commands: /report /pause /resume /link /newkey');
+      return '✈️ Connected to Telegram!';
+    }
+  } else {
+    code = Math.random().toString(36).slice(2, 8).toUpperCase();
+    p.setProperty('TG_PAIR', code);
+  }
+  return '✈️ In Telegram, open your bot and send:  /start ' + code + '  — then press Connect again.';
 }
 
-/** Reads new Telegram messages from YOUR chat only. */
+/** Reads new Telegram messages from YOUR private chat only. */
 function telegramPoll_() {
   var p = props(), tok = p.getProperty('TG_BOT_TOKEN'), chat = p.getProperty('TG_CHAT_ID');
   if (!tok || !chat) return;
   var r = fetchJson_('https://api.telegram.org/bot' + tok + '/getUpdates?timeout=0&offset=' + (p.getProperty('TG_OFFSET') || 0));
   if (!r || !r.ok || !r.result.length) return;
   r.result.forEach(function (u) {
-    var m = u.message; if (!m || String(m.chat.id) !== chat || !m.text) return;
+    var m = u.message; if (!m || !m.chat || m.chat.type !== 'private' || String(m.chat.id) !== chat || !m.text) return;
     var cmd = m.text.trim().split(/\s+/)[0].toLowerCase();
     if (cmd === '/report') tg_(report_());
     else if (cmd === '/pause') { BOTS.forEach(function (b) { if (b !== 'manager') setBot_(b, false); }); tg_('⏸️ Everyone is off duty. Rin keeps watch.'); }
     else if (cmd === '/resume') { BOTS.forEach(function (b) { setBot_(b, true); }); var s = settings(); s.paused_reason = ''; saveSettings_(s); tg_('▶️ Everyone is back on shift.'); }
     else if (cmd === '/newkey') { resetKey(); var c2 = clockInCode_(); tg_('🔑 New key made — the old one stops working now.\n\n🎫 Clock-in code:\n' + (c2 || props().getProperty('ACCESS_KEY'))); }
-    else if (cmd === '/link') { var c = clockInCode_(); tg_(c ? '🎫 Your clock-in code (paste it into the dashboard):\n' + c : '⚠️ Deploy the web app first, then try /link again.'); }
+    else if (cmd === '/link') { var c = clockInCode_(); tg_(c ? '🎫 Your clock-in code (paste it into the dashboard):\n' + c : '⚠️ Run clockIn in Apps Script once, then try /link again.'); }
     else tg_('Commands: /report /pause /resume /link /newkey');
   });
   p.setProperty('TG_OFFSET', String(r.result[r.result.length - 1].update_id + 1));
@@ -567,31 +672,34 @@ var OLD_KEYS = { barnaby: 'yuki', mortimer: 'rin', penelope: 'hana', gus: 'mei' 
 
 function chat_(who, text, history) {
   who = OLD_KEYS[who] || who; var P = PERSONA[who]; if (!P) throw new Error('Unknown teammate');
-  var t = text.toLowerCase(), action = 'none', result = '';
+  var t = String(text || '').toLowerCase(), action = 'none', result = '', m;
   var s = settings(), leads = null; function L() { return leads || (leads = readTable_('Leads')); }
+  function Q(re) { return re.test(t); }
 
-  if (/take a break|go home|sleep|rest/.test(t) && !/everyone|all/.test(t)) { setBot_(P.bot, false); action = 'sleep'; result = '🌙 ' + cap1_(who) + ' is off duty.'; }
-  else if (/back to work|wake|start working/.test(t) && !/everyone|all/.test(t)) { setBot_(P.bot, true); action = 'wake'; result = '☕ ' + cap1_(who) + ' is on shift.'; }
-  else if (/pause everyone|everyone.*(break|stop|pause)|stop all/.test(t)) { BOTS.forEach(function (b) { if (b !== 'manager') setBot_(b, false); }); action = 'pause_all'; result = '⏸️ Yuki, Hana and Mei are off duty.'; }
-  else if (/everyone back|all back|resume all|everyone.*work/.test(t)) { BOTS.forEach(function (b) { setBot_(b, true); }); s.paused_reason = ''; saveSettings_(s); action = 'resume_all'; result = '▶️ Everyone is on shift.'; }
-  else if (/add keyword[:\s]+(.+)/.test(t)) { var kw = text.match(/add keyword[:\s]+(.+)/i)[1].trim(); var k = list_(s.keywords); if (k.indexOf(kw) < 0) k.push(kw); s.keywords = k.join(', '); saveSettings_(s); action = 'add_keyword'; result = '🔑 Keywords: ' + s.keywords; }
-  else if (/keyword/.test(t)) { action = 'status'; result = '🔑 ' + (s.keywords || '(none)'); }
-  else if (/(daily )?target to (\d+)/.test(t)) { var n = Math.min(50, num(t.match(/target to (\d+)/)[1])); s.daily_target = String(n); saveSettings_(s); action = 'set_target'; result = '🎯 Daily target: ' + n + ' (today\'s cap ' + cap_() + ')'; }
-  else if (/best|top/.test(t)) { action = 'status'; result = L().filter(function (l) { return num(l.created) > Date.now() - 3 * 864e5; }).sort(function (a, b) { return num(b.score) - num(a.score); }).slice(0, 5).map(function (l) { return '⭐' + l.score + ' ' + l.name + ' — ' + l.reason; }).join('\n') || 'No new leads in the last 3 days.'; }
-  else if (/queue/.test(t)) { var q = L().filter(function (l) { return l.status === 'New' && l.email; }); action = 'status'; result = '📦 ' + q.length + ' ready' + (q.length ? '. Next: ' + q.slice(0, 5).map(function (l) { return l.name; }).join(', ') : ' — the queue is empty.'); }
-  else if (/recent|who did you write/.test(t)) { action = 'status'; result = L().filter(function (l) { return num(l.last_contact); }).sort(function (a, b) { return num(b.last_contact) - num(a.last_contact); }).slice(0, 6).map(function (l) { return '✉️ ' + l.name + ' (' + l.status + ')'; }).join('\n') || 'Nobody yet.'; }
-  else if (/hot/.test(t)) { action = 'status'; result = L().filter(function (l) { return l.status === 'Hot'; }).slice(0, 10).map(function (l) { return '🔥 ' + l.name; }).join('\n') || 'No hot leads yet.'; }
-  else if (/waiting on me|needs me|approval/.test(t)) { action = 'status'; result = readTable_('Approvals').filter(function (a) { return a.status === 'open'; }).map(function (a) { return '✋ ' + a.lead + ': ' + a.message; }).join('\n') || 'Nothing waiting on you.'; }
-  else if (/how many repl|replies today/.test(t)) { action = 'status'; result = '💬 ' + (today_().replies || 0) + ' replies today.'; }
-  else if (/telegram|summary/.test(t)) { action = 'status'; result = tg_(report_()) ? '✈️ Sent to Telegram.' : '⚠️ Telegram isn\'t connected yet.'; }
-  else if (/report|problem|status|how.*going/.test(t)) { action = 'status'; result = report_(); }
-  else if (/hunt|search|find|send the next|check the inbox|run|go\b/.test(t)) { runBot_(P.bot, true); action = 'run'; result = '⚡ Done — check the log.'; }
+  // Questions first (they never change anything)…
+  if (Q(/\b(best|top)\b/)) { action = 'status'; result = L().filter(function (l) { return l.status !== 'Skipped' && num(l.created) > Date.now() - 3 * 864e5; }).sort(function (a, b) { return num(b.score) - num(a.score); }).slice(0, 5).map(function (l) { return '⭐' + l.score + ' ' + l.name + ' — ' + l.reason; }).join('\n') || 'No new leads in the last 3 days.'; }
+  else if (Q(/\bqueue\b/)) { var q = L().filter(function (l) { return l.status === 'New' && l.email; }); action = 'status'; result = '📦 ' + q.length + ' ready' + (q.length ? '. Next: ' + q.slice(0, 5).map(function (l) { return l.name; }).join(', ') : ' — the queue is empty.'); }
+  else if (Q(/\brecent(ly)?\b|who did you (write|email)/)) { action = 'status'; result = L().filter(function (l) { return num(l.last_contact); }).sort(function (a, b) { return num(b.last_contact) - num(a.last_contact); }).slice(0, 6).map(function (l) { return '✉️ ' + l.name + ' (' + l.status + ')'; }).join('\n') || 'Nobody yet.'; }
+  else if (Q(/\bhot\b/)) { action = 'status'; result = L().filter(function (l) { return l.status === 'Hot'; }).slice(0, 10).map(function (l) { return '🔥 ' + l.name; }).join('\n') || 'No hot leads yet.'; }
+  else if (Q(/waiting on me|\bneeds? me\b|\bapprovals?\b/)) { action = 'status'; result = readTable_('Approvals').filter(function (a) { return a.status === 'open'; }).map(function (a) { return '✋ ' + a.lead + ': ' + a.message; }).join('\n') || 'Nothing waiting on you.'; }
+  else if (Q(/how many repl|\breplies today\b/)) { action = 'status'; result = '💬 ' + (today_().replies || 0) + ' replies today.'; }
+  // …then actions, matched on whole words only.
+  else if ((m = text.match(/add keyword[:\s]+(.+)/i))) { var kw = m[1].trim(), k = list_(s.keywords); if (k.indexOf(kw) < 0) k.push(kw); s.keywords = k.join(', '); saveSettings_(s); action = 'add_keyword'; result = '🔑 Keywords: ' + s.keywords; }
+  else if (Q(/\bkeywords?\b/)) { action = 'status'; result = '🔑 ' + (s.keywords || '(none)'); }
+  else if ((m = t.match(/\btarget to (\d+)\b/))) { var n = Math.max(1, Math.min(50, num(m[1]))); s.daily_target = String(n); saveSettings_(s); action = 'set_target'; result = '🎯 Daily target: ' + n + ' (today\'s cap ' + cap_() + ')'; }
+  else if (Q(/\btelegram\b|\bsummary\b/)) { action = 'status'; result = tg_(report_()) ? '✈️ Sent to Telegram.' : '⚠️ Telegram isn\'t connected yet.'; }
+  else if (Q(/\b(report|problems?|status)\b|how('s| is) it going/)) { action = 'status'; result = report_(); }
+  else if (Q(/\b(pause|stop) (everyone|all)\b|\beveryone\b.*\b(break|stop|pause|rest)\b/)) { BOTS.forEach(function (b) { if (b !== 'manager') setBot_(b, false); }); action = 'pause_all'; result = '⏸️ Yuki, Hana and Mei are off duty.'; }
+  else if (Q(/\b(everyone|all) back\b|\bresume all\b|\beveryone\b.*\bwork\b/)) { BOTS.forEach(function (b) { setBot_(b, true); }); s.paused_reason = ''; saveSettings_(s); action = 'resume_all'; result = '▶️ Everyone is on shift.'; }
+  else if (Q(/\b(take a break|go home|go to sleep|sleep|rest|off duty)\b/)) { setBot_(P.bot, false); action = 'sleep'; result = '🌙 ' + cap1_(who) + ' is off duty.'; }
+  else if (Q(/\b(back to work|wake up|start working|on shift)\b/)) { setBot_(P.bot, true); action = 'wake'; result = '☕ ' + cap1_(who) + ' is on shift.'; }
+  else if (Q(/\b(go hunt|hunt now|hunt|search now|send the next|send one now|check the inbox|check inbox|run now)\b/)) { runBot_(P.bot, true); action = 'run'; result = '⚡ Done — check the log.'; }
 
   var ctx = 'Facts right now: ' + report_().replace(/\n/g, ' | ');
-  var hist = history.map(function (h) { return (h.me ? 'Boss: ' : cap1_(who) + ': ') + h.text; }).join('\n');
+  var hist = (history || []).slice(-6).map(function (h) { return (h.me ? 'Boss: ' : cap1_(who) + ': ') + String(h.text || '').slice(0, 300); }).join('\n');
   var r = ai_('You are ' + P.who + ' You work in "Yoru Shift", a cozy night office of 4 anime girls who find clients for your boss (' + (s.sender_name || 'the boss') +
     '), a ' + (s.sender_title || 'freelancer') + '. Stay in character, 1-2 short sentences, a little Japanese flavour is fine. Never invent numbers; use only these.\n' +
-    ctx + '\n' + (result ? 'You just did this, the result is shown separately: ' + result + '\n' : '') + hist + '\nBoss: ' + text + '\n' + cap1_(who) + ':', false);
+    ctx + '\n' + (result ? 'You just did this, the result is shown separately: ' + result + '\n' : '') + hist + '\nBoss: ' + String(text).slice(0, 500) + '\n' + cap1_(who) + ':', false);
   var reply = r ? String(r).trim() : (result ? 'Hai! ✨' : 'Hmm… try one of the quick buttons below~');
   return { reply: reply, action: action, result: result };
 }
@@ -601,8 +709,8 @@ function chat_(who, text, history) {
 function resolveApproval_(id, action) {
   var a = readTable_('Approvals').filter(function (x) { return x.id === id; })[0];
   if (!a) return '⚠️ Not found.';
+  if (action === 'delay') { updateRow_('Approvals', APPR_COLS, id, { status: 'snoozed', wake: Date.now() + 7 * 864e5 }); return '⏳ I\'ll remind you about this next week.'; }
   updateRow_('Approvals', APPR_COLS, id, { status: action });
-  if (action === 'delay') { updateLead_(a.leadId, { status: 'Nurture', next_action: Date.now() + 7 * 864e5 }); return '⏳ Moved to next week.'; }
   if (action === 'schedule') { updateLead_(a.leadId, { status: 'Call Pending' }); return '📞 Marked as a call — reply to them with a time.'; }
   updateLead_(a.leadId, { status: 'Waiting on You' }); return '✋ It\'s yours — reply from Gmail.';
 }
@@ -615,6 +723,11 @@ function book() { var id = props().getProperty('SHEET_ID'); if (!id) throw new E
 function sheet_(name, cols) {
   var ss = book(), sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); sh.appendRow(cols); sh.setFrozenRows(1); sh.getRange(1, 1, 1, cols.length).setFontWeight('bold'); }
+  else {
+    // Older sheets: add any new columns to the header row.
+    var head = sh.getRange(1, 1, 1, cols.length).getValues()[0];
+    if (head.some(function (h, j) { return h !== cols[j]; })) sh.getRange(1, 1, 1, cols.length).setValues([cols]);
+  }
   return sh;
 }
 
@@ -632,8 +745,9 @@ function updateRow_(name, cols, id, patch) {
   var sh = sheet_(name, cols), ids = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 1).getValues();
   for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) {
     var row = sh.getRange(i + 2, 1, 1, cols.length), vals = row.getValues()[0];
-    cols.forEach(function (c, j) { if (c in patch) vals[j] = safe_(patch[c]); });
-    row.setValues([vals]); return true;
+    cols.forEach(function (c, j) { if (c in patch) vals[j] = patch[c]; });
+    // Re-protect EVERY cell: getValues() drops the leading ' that keeps text from becoming a formula or a number.
+    row.setValues([vals.map(safe_)]); return true;
   }
   return false;
 }
@@ -687,6 +801,9 @@ function ai_(prompt, json) {
   var p = props(), key = p.getProperty('GEMINI_API_KEY'), s = settings();
   if (!key) return null;
   if ((today_().ai_calls || 0) >= num(s.ai_daily_budget)) return null;
+  // Gemini's free tier allows ~10 requests a minute: keep a polite gap between calls.
+  var wait = LAST_AI + 6500 - Date.now(); if (wait > 0) Utilities.sleep(wait);
+  LAST_AI = Date.now();
   bump_('ai_calls', 1);
   try {
     var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(s.gemini_model || 'gemini-2.5-flash') + ':generateContent',
@@ -694,7 +811,9 @@ function ai_(prompt, json) {
         payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: json ? { responseMimeType: 'application/json', temperature: 0.7 } : { temperature: 0.9 } }) });
     if (r.getResponseCode() !== 200) { log_('manager', 'WARN', 'Gemini error ' + r.getResponseCode()); return null; }
     var txt = JSON.parse(r.getContentText()).candidates[0].content.parts[0].text;
-    return json ? JSON.parse(txt) : txt;
+    if (!json) return txt;
+    var o = JSON.parse(String(txt).replace(/^```(json)?\s*|\s*```$/g, ''));
+    return o && typeof o === 'object' ? o : null;
   } catch (e) { return null; }
 }
 
@@ -721,9 +840,17 @@ function cap1_(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 function newKey_() { return Utilities.getUuid().replace(/-/g, ''); }
 function findEmail_(t) {
   var m = String(t).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/ig) || [];
-  m = m.filter(function (e) { return !/\.(png|jpe?g|gif|webp)$/i.test(e) && !/example\.com$/i.test(e); });
-  return m.length ? m[0].toLowerCase() : '';
+  m = m.map(function (e) { return e.toLowerCase(); }).filter(function (e) { return validEmail_(e) && !/\.(png|jpe?g|gif|webp)$/.test(e) && !/example\.(com|org)$/.test(e); });
+  return m.length ? m[0] : '';
 }
+
+function validEmail_(e) { return /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(String(e || '')) && !/\.\.|^\.|\.@/.test(String(e)); }
+function myEmail_() { return Session.getEffectiveUser().getEmail().toLowerCase(); }
+function threadsOf_(l) { return String(l.thread_id || '').split(',').map(function (x) { return x.trim(); }).filter(String); }
+var DEADLINE = 0, LAST_AI = 0, HUNT_AI_MAX = 10;
+/** Google stops a run after 6 minutes; we wrap up after 4.5. */
+function startClock_() { DEADLINE = Date.now() + 270000; }
+function timeUp_() { return DEADLINE > 0 && Date.now() > DEADLINE; }
 function cleanBody_(b) {
   return String(b).split(/\r?\n/).filter(function (l) { return !/^>/.test(l); }).join('\n')
     .split(/\nOn .{5,80}wrote:\s*\n/)[0].trim();

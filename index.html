@@ -416,6 +416,45 @@ a{color:#7fe3ff}.mut{color:var(--mut2)}
 .lock-new{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 @media(max-width:860px){.ov-flow,.ov-grid{grid-template-columns:1fr 1fr}.ov-girl:nth-child(2)::after{display:none}}
 @media(max-width:560px){.ov-flow,.ov-grid{grid-template-columns:1fr}.ov-girl::after{display:none}.gd-step{grid-template-columns:1fr}.gd-top h2{font-size:20px}.gd-sw{width:100%}.gd-sw button{flex:1}}
+/* ================= setup wizard ================= */
+.wz-dots{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:12px}
+.wz-dot{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;cursor:pointer;color:var(--mut2);padding:4px 2px;min-width:0}
+.wz-dot b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 16px 'Rajdhani';border:2px solid #ffffff2a;background:#ffffff0a;color:#fff;transition:.2s}
+.wz-dot span{font-size:11px;line-height:1.2;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wz-dot.done b{background:#5dff9a;border-color:#5dff9a;color:#07210f}
+.wz-dot.on b{border-color:var(--acc);box-shadow:0 0 0 4px #ffffff10,0 0 16px var(--acc);transform:scale(1.12)}
+.wz-dot.on span{color:#fff;font-weight:800}
+.wz-card{background:var(--glass);border:1px solid var(--line);border-top:4px solid var(--acc,#ff4f8b);border-radius:20px;padding:20px 22px;color:var(--txt);max-width:760px;margin:0 auto;box-shadow:0 14px 34px #0008}
+.wz-guide{display:flex;align-items:flex-end;gap:12px;margin-bottom:16px}
+.wz-ava img{width:84px;height:84px;border-radius:20px;border:3px solid var(--acc);object-fit:cover;background:#0b1030;box-shadow:0 0 18px var(--acc);display:block}
+.wz-bub{position:relative;flex:1;background:#fff;color:#1a1530;border-radius:18px;padding:10px 14px;font-size:15px;line-height:1.45;font-weight:600}
+.wz-bub::before{content:'';position:absolute;left:-9px;bottom:14px;border:9px solid transparent;border-right-color:#fff;border-left:0}
+.wz-bub b{display:block;font:700 13px 'Rajdhani';letter-spacing:1.5px;color:var(--acc);text-transform:uppercase}
+.wz-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.wz-num{font:700 12px 'Rajdhani';letter-spacing:2px;color:var(--acc)}
+.wz-head h3{margin:0;flex-basis:100%;font:700 26px 'Rajdhani';letter-spacing:1px;color:#fff}
+.wz-time{font-size:12px;color:var(--mut2);background:#ffffff0d;border-radius:20px;padding:2px 9px}
+.wz-acts{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.gd-link.big{font-size:16px;padding:12px 20px;border:0;background:linear-gradient(90deg,var(--acc),#b85cff);box-shadow:0 0 16px var(--acc);border-radius:12px}
+.wz-tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.wz-tasks li{display:flex;gap:12px;align-items:flex-start;background:#ffffff08;border:1px solid #ffffff14;border-radius:12px;padding:11px 13px;font-size:15px;line-height:1.5;color:#e9edff;cursor:pointer;transition:.15s}
+.wz-tasks li:hover{border-color:var(--acc);background:#ffffff0e}
+.wz-tasks li.wz-ok{opacity:.6}.wz-tasks li.wz-ok>span:last-child{text-decoration:line-through;text-decoration-color:#5dff9a88}
+.wz-box{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--acc);display:grid;place-items:center;font-weight:900;color:#07210f;margin-top:1px}
+li.wz-ok .wz-box{background:#5dff9a;border-color:#5dff9a}
+.ui{display:inline-block;background:#070a1a;border:1px solid #ffffff33;border-bottom-width:2px;border-radius:7px;padding:0 7px;font-weight:800;font-size:13.5px;color:#fff;white-space:nowrap;line-height:1.6}
+.wz-help{margin-top:14px;background:#ffffff06;border:1px dashed #ffffff26;border-radius:12px;padding:8px 13px;font-size:14px;color:#dfe5ff}
+.wz-help summary{cursor:pointer;font-weight:800;color:var(--gold)}
+.wz-help ul{margin:8px 0 2px;padding-left:20px;line-height:1.55}
+.wz-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px}
+.wz-nav .btn{font-size:17px;padding:12px 22px}
+.wz-nav .gd-link[disabled]{opacity:.35;pointer-events:none}
+.wz-fin{text-align:center}.wz-fin h3{font:700 28px 'Rajdhani';color:#fff;margin:10px 0 6px}.wz-fin p{color:#dfe5ff;max-width:520px;margin:0 auto 12px;line-height:1.55}.wz-fin .wz-acts{justify-content:center}
+.wz-team{display:flex;justify-content:center;gap:10px}.wz-team img{width:64px;height:64px;border-radius:16px;border:2px solid #ff9cc6;object-fit:cover;animation:wzhop 1.2s ease-in-out infinite}
+.wz-team img:nth-child(2){animation-delay:.15s}.wz-team img:nth-child(3){animation-delay:.3s}.wz-team img:nth-child(4){animation-delay:.45s}
+@keyframes wzhop{50%{transform:translateY(-8px)}}
+@media(max-width:640px){.wz-dot span{display:none}.wz-dot b{width:30px;height:30px;font-size:14px}.wz-card{padding:16px 14px}.wz-ava img{width:64px;height:64px}.wz-head h3{font-size:22px}.wz-nav .btn{flex:1;font-size:15px;padding:12px}.wz-tasks li{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.wz-team img{animation:none}}
 </style>
 </head>
 <body>
@@ -854,47 +893,6 @@ let LOCKED=false,GPANE='setup';
 const L=(href,txt)=>`<a class="gd-link" href="${href}" target="_blank" rel="noopener">${txt}</a>`;
 const B=(fn,txt)=>`<button class="gd-link" onclick="${fn}">${txt}</button>`;
 const botOn=n=>!!(D&&(D.bots.find(b=>b.name===n)||{}).on);
-const STEPS=[
- {acc:'#3ad6ff',t:'Get your own copy',time:'3 min',auto:()=>!!D,
-  body:`<ol><li>Press <b>Use this template → Create a new repository</b> (any name you like).</li>
-   <li>In your new repo open <b>Settings → Pages</b>, pick Branch <code>main</code> and folder <code>/ (root)</code>, then <b>Save</b>.</li>
-   <li>About a minute later your dashboard is live at <code>https://YOUR-NAME.github.io/REPO-NAME/</code>. Bookmark it.</li></ol>`,
-  links:()=>L(KIT+'/generate','🧬 Use this template')+L(KIT,'📦 Open the repo')},
- {acc:'#8a4dff',t:'Create the bot script',time:'3 min',auto:()=>!!D,
-  body:`<ol><li>Open <b>Google Apps Script</b> and start a <b>New project</b>. Name it <code>Yoru Shift</code>.</li>
-   <li>Delete everything in <code>Code.gs</code>, then paste in the bot script (button below).</li>
-   <li>Click ⚙️ <b>Project Settings</b> and set <b>Time zone</b> to yours. Emails only go out from 8 AM to 8 PM in that zone.</li></ol>`,
-  links:()=>L('https://script.google.com/home/projects/create','📜 New Apps Script project')+B('copyScript(this)','📋 Copy the bot script')},
- {acc:'#ff2d7a',t:'Run setup',time:'1 min',auto:()=>!!D,
-  body:`<ol><li>In the function dropdown at the top, pick <code>setup</code> and press <b>▶ Run</b>.</li>
-   <li>Google asks for permission: <b>Review permissions</b> → your account → <b>Advanced</b> → <b>Go to Yoru Shift (unsafe)</b> → <b>Allow</b>.</li></ol>
-   <p class="gd-tip">"Unsafe" only means Google hasn't reviewed an app you made yourself. Setup creates a Google Sheet called <b>Yoru Shift — data</b> in your Drive, where all your leads live.</p>`},
- {acc:'#2fd9a0',t:'Deploy it as a web app',time:'1 min',auto:()=>!!D,
-  body:`<ol><li>Press <b>Deploy → New deployment</b>, click ⚙️ next to "Select type" and choose <b>Web app</b>.</li>
-   <li>Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then <b>Deploy</b>.</li></ol>
-   <p class="gd-tip">"Anyone" just means the link can be reached. Nothing works without your secret key.</p>`},
- {acc:'#ffd36b',t:'Clock in',time:'30 sec',auto:()=>!!D,
-  body:`<ol><li>Back in the editor, pick <code>clockIn</code> and press <b>▶ Run</b>.</li>
-   <li>Copy the 🎫 line it prints in the log and paste it into the clock-in box.</li>
-   <li>On your phone? Press <b>📋 Copy my link</b> on the ⚙️ desk tab and open it there.</li></ol>`,
-  links:()=>LOCKED?B("show('lock')",'🎫 Open the clock-in box'):''},
- {acc:'#3ad6ff',t:'Add your free keys',time:'5 min',auto:()=>!!(D&&D.secrets.gemini&&D.secrets.youtube),
-  body:`<ul><li><b>Gemini</b> scores leads, writes emails and powers the chat. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>.</li>
-   <li><b>YouTube</b> lets Yuki search. In <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud</a>, enable <i>YouTube Data API v3</i>, then <b>Credentials → Create API key</b>.</li>
-   <li><b>Telegram</b> (optional) for the nightly report. Message <b>@BotFather</b>, send <code>/newbot</code> and paste the token. Then send <code>/start</code> to your new bot and press <b>✈️ Connect</b>.</li></ul>`,
-  links:()=>B("show('desk')",'⚙️ Open the desk tab')},
- {acc:'#8a4dff',t:'Tell the girls about you',time:'3 min',auto:()=>!!(D&&D.settings.about_me&&D.settings.sender_address&&D.settings.keywords),
-  body:`<ul><li><b>Name, title, portfolio link.</b> These go in every email signature.</li>
-   <li><b>About you:</b> only true facts. The AI may use these and <b>nothing else</b> about you.</li>
-   <li><b>Postal address:</b> required by anti-spam law for cold email.</li>
-   <li><b>Yuki's search:</b> keywords (who you want as clients), countries and subscriber range. Then <b>💾 Save</b>.</li></ul>`,
-  links:()=>B("show('desk')",'⚙️ Fill it in')},
- {acc:'#ff2d7a',t:'Check the leads, then switch Hana on',time:'when ready',auto:()=>botOn('outreach'),
-  body:`<ol><li>Yuki hunts every 2 hours. Press ⚡ on her desk to start right away.</li>
-   <li>Look through the 🗂️ files tab. Do these look like people you'd want to work with? If not, change the keywords.</li>
-   <li>When they look right, click <b>Hana's lamp</b> on the office floor. She starts slowly and sends more each day.</li></ol>`,
-  links:()=>B("show('floor')",'🏙️ Go to the office')+B("show('files')",'🗂️ Open files')}
-];
 function gTicks(){try{return JSON.parse(localStorage.getItem('ys_guide')||'[]')}catch(e){return[]}}
 function gTick(i){const t=gTicks(),k=t.indexOf(i);k<0?t.push(i):t.splice(k,1);try{localStorage.setItem('ys_guide',JSON.stringify(t))}catch(e){}renderGuide()}
 function gPane(p){GPANE=p;renderGuide()}
@@ -905,14 +903,98 @@ async function copyScript(btn){const old=btn.textContent;btn.textContent='⏳ Co
     toast('📋 Bot script copied. Paste it into Code.gs');btn.textContent='✅ Copied!'}
   catch(e){window.open(KIT+'/blob/main/backend/Code.gs','_blank');toast('Opened the script: press Ctrl+A, then Ctrl+C to copy it');btn.textContent=old}
   setTimeout(()=>btn.textContent=old,3000)}
-function setupPane(){const tk=gTicks();let next=-1;
-  const st=STEPS.map((s,i)=>{const done=!!s.auto()||tk.includes(i);if(!done&&next<0)next=i;return done});
-  const n=st.filter(Boolean).length;
-  return `<div class="gd-prog"><div class="gd-bar"><i style="width:${Math.round(n/STEPS.length*100)}%"></i></div><b>${n===STEPS.length?'🎉 All set! The night shift is yours.':n+' / '+STEPS.length+' done'}</b></div>
-  <div class="gd-steps">${STEPS.map((s,i)=>`<div class="gd-step ${st[i]?'done':''} ${i===next?'next':''}" style="--acc:${s.acc}">
-    <div class="gd-num" title="Mark as done / not done" onclick="gTick(${i})">${st[i]?'✓':i+1}</div>
-    <div><h4>${s.t}<small>⏱ ${s.time}</small>${st[i]&&s.auto()?'<span class="gd-auto">✓ detected</span>':''}</h4>${s.body}${s.links?`<div class="row">${s.links()}</div>`:''}</div></div>`).join('')}</div>
-  <p class="gd-tip" style="margin-top:12px">Steps tick themselves off once Yoru Shift can see they're done. Click a number to tick it by hand. Stuck? Read <a href="${KIT}/blob/main/SETUP.md" target="_blank" rel="noopener">SETUP.md</a> (it has a troubleshooting section).</p>`}
+const UI=t=>`<span class="ui">${t}</span>`;
+const STEPS=[
+ {g:'yuki',t:'Get your own copy',time:'3 min',say:"First, let's grab your very own copy of the office! ✨",auto:()=>!!D,
+  main:()=>L(KIT+'/generate','🧬 Use this template'),
+  tasks:[`Click ${UI('🧬 Use this template')} above, then ${UI('Create a new repository')}`,
+   `Give it any name, keep it ${UI('Public')}, and click ${UI('Create repository')}`,
+   `In your new repo, open ${UI('⚙️ Settings')} → ${UI('Pages')}`,
+   `Under <b>Branch</b>, pick ${UI('main')} and click ${UI('Save')}`,
+   `Wait 1 minute. Your dashboard link appears at the top of the Pages screen. Bookmark it!`],
+  help:['No "Use this template" button? Sign in to GitHub first.','The link shows "404"? Wait another minute or two and refresh.']},
+ {g:'rin',t:'Add the bot brain',time:'3 min',say:"Now the brain of the office. It lives safely in your Google account.",auto:()=>!!D,
+  main:()=>L('https://script.google.com/home/projects/create','📜 Open Apps Script'),
+  extra:()=>B('copyScript(this)','📋 Copy the bot script'),
+  tasks:[`Click ${UI('📜 Open Apps Script')} and sign in with the Gmail you'll send emails from`,
+   `Click ${UI('📋 Copy the bot script')}`,
+   `In the editor, select all the old code (<b>Ctrl+A</b>) and paste (<b>Ctrl+V</b>)`,
+   `Save with ${UI('💾')} or <b>Ctrl+S</b>`,
+   `Open ${UI('⚙️ Project Settings')} on the left and set your <b>Time zone</b>`],
+  help:["Copy button opened GitHub instead? Press Ctrl+A, then Ctrl+C on that page.",'Use a Gmail you\'re happy to send client emails from.']},
+ {g:'hana',t:'Run setup',time:'1 min',say:"Press one button and I'll set up the whole office~ ♪",auto:()=>!!D,
+  tasks:[`In the dropdown at the top of the editor, choose ${UI('setup')}`,
+   `Click ${UI('▶ Run')}`,
+   `Click ${UI('Review permissions')} and pick your Google account`,
+   `Click ${UI('Advanced')} → ${UI('Go to Yoru Shift (unsafe)')} → ${UI('Allow')}`,
+   `Wait until the log says <b>Execution completed</b>`],
+  help:['"Unsafe" only means Google hasn\'t reviewed an app you made yourself. It runs only in your account.','Setup makes a Google Sheet called "Yoru Shift — data" in your Drive. That\'s where your leads live.']},
+ {g:'mei',t:'Open the office doors',time:'1 min',say:"*yawn* …next we let your dashboard talk to us. One deploy and done.",auto:()=>!!D,
+  tasks:[`Click ${UI('Deploy')} → ${UI('New deployment')} (top right)`,
+   `Click ${UI('⚙️')} next to "Select type" and choose ${UI('Web app')}`,
+   `Set <b>Execute as</b> to ${UI('Me')}`,
+   `Set <b>Who has access</b> to ${UI('Anyone')}`,
+   `Click ${UI('Deploy')} (and ${UI('Authorize')} if it asks)`],
+  help:['"Anyone" only means the link can be reached. Nothing works without your secret key.','Changed the code later? Deploy → Manage deployments → ✏️ → Version: New version → Deploy.']},
+ {g:'yuki',t:'Clock in',time:'30 sec',say:"Almost in! Grab your clock-in code and you're through the door.",auto:()=>!!D,
+  main:()=>LOCKED?B("show('lock')",'🎫 Open the clock-in box'):'',
+  tasks:[`Back in the editor, choose ${UI('clockIn')} in the dropdown and click ${UI('▶ Run')}`,
+   `Copy the line that starts with <b>https://script.google.com</b> from the log`,
+   `Paste it in the ${UI('🎫 clock-in box')} and press ${UI('Clock in')}`],
+  help:['It says "Deploy first"? Paste the Web app URL from the deploy window plus the key from the log, both together.','On your phone later? On the ⚙️ desk tab, press 📋 Copy my link and open it there.']},
+ {g:'rin',t:'Add your free keys',time:'5 min',say:"Two free keys and we can really get to work. Telegram is optional.",auto:()=>!!(D&&D.secrets.gemini&&D.secrets.youtube),
+  main:()=>L('https://aistudio.google.com/apikey','🧠 Get a Gemini key'),
+  extra:()=>L('https://console.cloud.google.com/apis/library/youtube.googleapis.com','▶️ Get a YouTube key')+B("show('desk')",'⚙️ Open the desk tab'),
+  tasks:[`${UI('🧠 Get a Gemini key')} → ${UI('Create API key')} → copy it`,
+   `${UI('▶️ Get a YouTube key')} → ${UI('Enable')}, then ${UI('Credentials')} → ${UI('Create credentials')} → ${UI('API key')} → copy it`,
+   `On the ${UI('⚙️ desk')} tab, paste both and click ${UI('🔑 Save')}`,
+   `<i>Optional:</i> in Telegram, message <b>@BotFather</b>, send <b>/newbot</b>, paste the token on the desk, click ${UI('🔑 Save')}, send <b>/start</b> to your new bot, then ${UI('✈️ Connect')}`],
+  help:['Both keys are free. Gemini writes emails and scores leads; YouTube lets Yuki search.','Telegram sends you a nightly report and alerts when someone replies.']},
+ {g:'hana',t:'Tell us about you',time:'3 min',say:"Tell me about you so my emails sound just like you ♡",auto:()=>!!(D&&D.settings.about_me&&D.settings.sender_address&&D.settings.keywords),
+  main:()=>B("show('desk')",'⚙️ Open the desk tab'),
+  tasks:[`Fill in your <b>Name</b>, <b>Title</b> and <b>Portfolio link</b>`,
+   `<b>About you:</b> write only true facts. We never make anything up about you`,
+   `Add your <b>Postal address</b> (anti-spam law asks for it)`,
+   `In Yuki's box, set <b>Keywords</b> (who you want as clients) and <b>Countries</b>`,
+   `Click ${UI('💾 Save')} at the bottom`],
+  help:['Keywords example: "fitness coach, real estate agent, travel vlog".','You can change all of this any time.']},
+ {g:'mei',t:'Check the leads, then wake Hana',time:'when ready',say:"Last step! Peek at what Yuki found, then switch Hana on.",auto:()=>botOn('outreach'),
+  main:()=>B("show('floor')",'🏙️ Go to the office'),extra:()=>B("show('files')",'🗂️ Open files'),
+  tasks:[`On Yuki's desk, click ${UI('⚡')} to hunt right now (or wait up to 2 hours)`,
+   `Look through the ${UI('🗂️ files')} tab. Are these people you'd like to work with?`,
+   `Not quite right? Change the keywords on the ⚙️ desk`,
+   `Happy? Click <b>Hana's lamp</b> 💡 on the office floor to put her on shift`],
+  help:['Hana starts slowly with a few emails a day and adds more each day.','You can switch any girl off at any time by clicking her lamp.']}
+];
+function gGet(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}
+function gSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let GSTEP=null;
+function stepDone(i){const s=STEPS[i],tk=gGet('ys_tasks',{})[i]||[];return !!s.auto()||gGet('ys_guide',[]).includes(i)||tk.length>=s.tasks.length}
+function gTask(i,j){const all=gGet('ys_tasks',{}),t=all[i]||[],k=t.indexOf(j);k<0?t.push(j):t.splice(k,1);all[i]=t;gSet('ys_tasks',all);renderGuide()}
+function gGo(i){GSTEP=Math.max(0,Math.min(STEPS.length,i));gSet('ys_step',GSTEP);renderGuide();window.scrollTo({top:0,behavior:'smooth'})}
+function gDoneNext(i){const d=gGet('ys_guide',[]);if(!d.includes(i))d.push(i);gSet('ys_guide',d);
+  let n=i+1;while(n<STEPS.length&&stepDone(n))n++;gGo(n)}
+function gReset(){if(!confirm('Start the tutorial over? (Your settings are not touched.)'))return;['ys_guide','ys_tasks','ys_step'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});GSTEP=0;renderGuide()}
+function setupPane(){
+  const done=STEPS.map((_,i)=>stepDone(i)),n=done.filter(Boolean).length;
+  if(GSTEP===null){const saved=gGet('ys_step',null),first=done.indexOf(false);GSTEP=saved!==null&&!(saved<STEPS.length&&done[saved])?saved:(first<0?STEPS.length:first)}
+  const dots=`<div class="wz-dots">${STEPS.map((s,i)=>`<button class="wz-dot ${done[i]?'done':''} ${i===GSTEP?'on':''}" onclick="gGo(${i})" title="${s.t}" style="--acc:${GIRLS[s.g].acc}"><b>${done[i]?'✓':i+1}</b><span>${s.t}</span></button>`).join('')}</div>
+   <div class="gd-prog"><div class="gd-bar"><i style="width:${Math.round(n/STEPS.length*100)}%"></i></div><b>${n} / ${STEPS.length}</b></div>`;
+  if(GSTEP>=STEPS.length) return dots+`<div class="wz-card wz-fin"><div class="wz-team">${Object.keys(GIRLS).map(avatar).join('')}</div>
+    <h3>🎉 ${n===STEPS.length?'Your night shift is running!':'That\'s the last step!'}</h3>
+    <p>${n===STEPS.length?'Yuki is hunting, Hana is writing, Mei is watching the inbox and Rin is keeping everyone in line. Check 📥 for warm replies.':'A few steps still look unfinished. Tap a number above to go back to one.'}</p>
+    <div class="wz-acts">${B("show('floor')",'🏙️ Go to the office')}${B("gPane('overview')",'🗺️ See how it works')}${B('gReset()','↺ Start over')}</div></div>`;
+  const i=GSTEP,s=STEPS[i],g=GIRLS[s.g],tk=gGet('ys_tasks',{})[i]||[],auto=!!s.auto();
+  return dots+`<div class="wz-card" style="--acc:${g.acc}">
+   <div class="wz-guide"><div class="wz-ava">${avatar(s.g)}</div><div class="wz-bub"><b>${g.name}</b>${s.say}</div></div>
+   <div class="wz-head"><span class="wz-num">STEP ${i+1} OF ${STEPS.length}</span><h3>${s.t}</h3><span class="wz-time">⏱ ${s.time}</span>${auto?'<span class="gd-auto">✓ Done, I can see it!</span>':done[i]?'<span class="gd-auto">✓ Done</span>':''}</div>
+   ${s.main||s.extra?`<div class="wz-acts">${s.main?s.main().replace('gd-link','gd-link big'):''}${s.extra?s.extra():''}</div>`:''}
+   <ul class="wz-tasks">${s.tasks.map((t,j)=>`<li class="${auto||tk.includes(j)?'wz-ok':''}" onclick="if(event.target.closest('a,button'))return;gTask(${i},${j})"><span class="wz-box">${auto||tk.includes(j)?'✓':''}</span><span>${t}</span></li>`).join('')}</ul>
+   <details class="wz-help"><summary>😵 Stuck? Tips for this step</summary><ul>${s.help.map(h=>`<li>${h}</li>`).join('')}</ul></details>
+   <div class="wz-nav"><button class="gd-link" ${i===0?'disabled':''} onclick="gGo(${i-1})">← Back</button>
+    <button class="btn" onclick="gDoneNext(${i})">${done[i]?'Next →':'I did this ✓ Next →'}</button></div></div>
+  <p class="gd-tip" style="text-align:center;margin-top:10px">Tick the small tasks as you go. Steps you've finished tick themselves off once Yoru Shift can see them. Need more detail? Read the <a href="${KIT}/blob/main/SETUP.md" target="_blank" rel="noopener">full guide</a>.</p>`}
+
 function overviewPane(){const t=D?(D.stats[D.stats.length-1]||{}):{},c=D?D.counts:{},S=D?D.settings:{};
   const seq=['Contacted','Follow-up 1','Follow-up 2','Follow-up 3'].reduce((a,x)=>a+(c[x]||0),0);
   const live=s=>D?`<div class="ov-live">${s}</div>`:'';

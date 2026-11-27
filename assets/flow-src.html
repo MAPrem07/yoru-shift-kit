@@ -1,0 +1,43 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Source for assets/flow.png (1280x560). -->
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1280px;height:560px;overflow:hidden;background:#070a1a;font-family:'Nunito'}
+.s{position:relative;width:1280px;height:560px;background:radial-gradient(700px 300px at 50% 120%,#ff4f8b33,transparent 70%),linear-gradient(180deg,#0b0f26,#151036);padding:34px 40px}
+h2{font:700 30px 'Rajdhani';letter-spacing:4px;color:#fff;text-align:center;margin-bottom:28px}
+h2 b{background:linear-gradient(90deg,#ff7ab6,#ffd36b,#7fe3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.row{display:flex;align-items:center;justify-content:center;gap:0}
+.card{width:210px;background:#121a3cdd;border:1px solid #ffffff22;border-top:4px solid var(--c);border-radius:18px;padding:16px 14px 14px;text-align:center;box-shadow:0 0 26px color-mix(in srgb,var(--c) 35%,transparent)}
+.card img{width:74px;height:74px;border-radius:18px;border:3px solid var(--c);object-fit:cover;box-shadow:0 0 16px var(--c)}
+.card .em{font-size:46px;line-height:74px;height:74px;display:block}
+.card b{display:block;font:700 22px 'Rajdhani';letter-spacing:2px;color:#fff;margin-top:8px}
+.card p{font-size:14px;line-height:1.35;color:#d6dcff;margin-top:4px;font-weight:700}
+.card i{display:inline-block;margin-top:8px;font-style:normal;font-size:12px;color:var(--c);font-weight:900}
+.ar{width:58px;height:4px;background:linear-gradient(90deg,#ffffff33,#fff);position:relative;margin:0 6px}
+.ar::after{content:'';position:absolute;right:-4px;top:-7px;border:9px solid transparent;border-left:12px solid #fff;border-right:0}
+.branches{display:flex;justify-content:center;gap:22px;margin-top:34px}
+.br{display:flex;align-items:center;gap:10px;background:#ffffff0c;border:1px solid #ffffff26;border-radius:40px;padding:9px 18px 9px 10px;color:#eef2ff;font-weight:800;font-size:15px}
+.br span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:var(--c)}
+.loop{position:absolute;left:650px;top:96px;font:800 13px 'Nunito';color:#2fd9a0}
+.rin{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;color:#dccbff;font-weight:800;font-size:15px;background:#8a4dff1f;border:1px dashed #8a4dff;border-radius:40px;padding:7px 18px 7px 8px}
+.rin img{width:38px;height:38px;border-radius:50%;border:2px solid #8a4dff}
+</style></head><body><div class="s">
+<h2>HOW THE <b>NIGHT SHIFT</b> WORKS</h2>
+<div class="row">
+ <div class="card" style="--c:#1aa7ff"><img src="../chars/yuki_av.webp"><b>YUKI</b><p>Finds active creators &amp; podcasts. Gemini scores each one 1–10.</p><i>⏰ every 2 hours</i></div>
+ <div class="ar"></div>
+ <div class="card" style="--c:#ff2d7a"><img src="../chars/hana_av.webp"><b>HANA</b><p>Writes a short, personal email and sends it from your Gmail.</p><i>⏰ 8 AM – 8 PM</i></div>
+ <div class="ar"></div>
+ <div class="card" style="--c:#2fd9a0"><img src="../chars/mei_av.webp"><b>MEI</b><p>Reads replies, ignores auto-replies, sends up to 3 kind follow-ups.</p><i>⏰ every 30 min</i></div>
+ <div class="ar"></div>
+ <div class="card" style="--c:#ffd36b"><span class="em">✋</span><b>YOU</b><p>Get warm replies in 📥 and on Telegram. Reply, book the call.</p><i>🤝 → Client!</i></div>
+</div>
+<div class="branches">
+ <div class="br" style="--c:#2fd9a0"><span>🔁</span>No reply → polite follow-up in 3 · 5 · 10 days</div>
+ <div class="br" style="--c:#ff4f8b"><span>🔥</span>Interested · call · price → straight to you</div>
+ <div class="br" style="--c:#555a7a"><span>🙅</span>"Stop" → never emailed again</div>
+</div>
+<div class="rin"><img src="../chars/rin_av.webp">RIN keeps watch: daily cap · warm-up · bounce guard · nightly report</div>
+</div></body></html>

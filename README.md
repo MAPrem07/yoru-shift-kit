@@ -90,17 +90,7 @@ Nightly summary plus an alert the moment someone replies. Control everything wit
 
 ## 🔁 How it works
 
-```mermaid
-flowchart LR
-    Y["🔍 Yuki<br/>finds & scores leads"] --> H["✉️ Hana<br/>sends a personal email"]
-    H --> M{"💤 Mei<br/>watches the inbox"}
-    M -- "no reply" --> F["🔁 up to 3 follow-ups"] --> M
-    M -- "interested · call · price" --> YOU["✋ You<br/>📥 + Telegram alert"]
-    M -- "stop / not interested" --> END["🙅 never emailed again"]
-    YOU --> C["🤝 Client!"]
-    R["🗂️ Rin<br/>caps · bounce guard · reports"] -.-> H
-    R -.-> M
-```
+<img src="assets/flow.png" alt="How the night shift works: Yuki finds leads, Hana emails them, Mei handles replies and follow-ups, you close the client, Rin keeps watch" width="100%">
 
 ## 📸 A look inside
 
